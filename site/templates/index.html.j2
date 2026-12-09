@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ profile.full_name }} · {{ profile.headline }}</title>
+<meta name="description" content="{{ profile.headline }}. You've probably been an anonymised row in one of my tables.">
+<meta property="og:title" content="{{ profile.full_name }} · {{ profile.headline }}">
+<meta property="og:description" content="You've probably been a row in one of my tables. This page is built by an Airflow + dbt pipeline.">
+<meta name="generator" content="rodmarzz pipeline, run {{ run.run_id }}">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v={{ run.commit[:7] }}">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<div class="scrolly" id="scrolly">
+  <div class="stage" id="stage">
+    <div class="words" aria-hidden="true" id="words"></div>
+    <svg id="engine" role="img" aria-label="The pipeline that built this page" aria-describedby="engine-desc" preserveAspectRatio="xMidYMid slice">
+      <desc id="engine-desc">A data engine seen from above at an angle: sources feed an ingest machine, a staging tank, a test gate, two mart silos and a serving dock, joined by a conveyor carrying data packets. The floor is a heatmap of weekly GitHub contributions. Each machine opens a section.</desc>
+    </svg>
+
+    <header class="hero" id="hero">
+      <p class="eyebrow">{{ profile.full_name }} · {{ profile.headline }}</p>
+      <h1>You've probably been a <em>row</em> in one of my tables.</h1>
+      <p>Ordered Lay's online, banked with Santander, or scrolled on Movistar signal? Your data went through pipelines I built. Anonymised, don't worry.</p>
+    </header>
+
+    <article class="card" data-stage="1">
+      <p class="eyebrow"><b>01</b> · sources · <span class="mono">data/roles.yml</span></p>
+      <h2>Where the data <em>came from</em></h2>
+      <table class="cv">
+        {%- for r in cv %}
+        <tr><td>{{ r.shown_as }}</td><td>{{ r.latest_title }}{% if r.via %}<small>{{ r.via }}</small>{% endif %}</td><td>{{ r.start_year }}{% if r.is_current %}-now{% elif r.end_year != r.start_year %}-{{ r.end_year }}{% endif %}</td></tr>
+        {%- endfor %}
+        {%- for e in education if e.kind == 'degree' %}
+        <tr><td>{{ e.institution }}</td><td>{{ e.item }}</td><td>{{ e.year }}</td></tr>
+        {%- endfor %}
+      </table>
+      <p class="aside">Three industries, same three questions: where's the data, why is it late, and who renamed the column.</p>
+      <div class="links">
+        <a class="btn primary" href="cv.pdf" download>Download CV (PDF)</a>
+        <a class="btn" href="{{ profile.linkedin_url }}">LinkedIn ↗</a>
+      </div>
+    </article>
+
+    <article class="card" data-stage="2">
+      <p class="eyebrow"><b>02</b> · ingest · <span class="mono">retries=3</span></p>
+      <h2>What I <em>load</em> daily</h2>
+      <div class="chips">{% for s in skills if s.is_current %}<span title="{{ s.years_used }} years">{{ s.tech }}</span>{% endfor %}</div>
+      <p class="small">Earlier: {% for s in skills if not s.is_current %}{{ s.tech }}{{ ", " if not loop.last }}{% endfor %}.</p>
+      {%- if activity %}
+      <p class="small">The floor of this factory is my GitHub contribution calendar, one tile per week for the last year, ingested every night.</p>
+      {%- endif %}
+      <p class="aside">Retries: 3. Coffees: also 3.</p>
+    </article>
+
+    <article class="card" data-stage="3">
+      <p class="eyebrow"><b>03</b> · staging · <span class="mono">stg_me.sql</span></p>
+      <h2>Right <em>now</em></h2>
+      <p>{{ profile.now_summary }}</p>
+      <div class="chips"><span>CA</span><span>EU</span><span>IN</span><span>LATAM</span><span>APAC</span></div>
+    </article>
+
+    <article class="card" data-stage="4">
+      <p class="eyebrow"><b>04</b> · tests · <span class="mono">dbt test --select me</span></p>
+      <h2>How I <em>work</em></h2>
+      <ul class="tests">
+        {%- for p in principles %}
+        <li><span>✓ PASS</span><div>{{ p.test_name }} <i>{{ p.description }}</i></div></li>
+        {%- endfor %}
+      </ul>
+      <p class="small mono">This page's own build ran {{ run.tests.total }} dbt tests: {{ run.tests.passed }} passed{% if run.tests.warned %}, {{ run.tests.warned }} warned{% endif %}.</p>
+    </article>
+
+    <article class="card" data-stage="5">
+      <p class="eyebrow"><b>05</b> · marts · <span class="mono">mart_projects</span></p>
+      <h2>Projects <em>shipped</em></h2>
+      <ul class="projects">
+        {%- for p in projects %}
+        <li><b>{{ p.project_name }}</b>
+          <span class="go">
+            {%- if p.homepage_url %}<a href="{{ p.homepage_url }}">open ↗</a>{% endif %}
+            {%- if p.repo_url %}<a href="{{ p.repo_url }}">repo ↗</a>{% else %}<span class="kind">{{ p.status }}</span>{% endif %}</span>
+          <p>{{ p.summary }}</p>
+          <span class="stack">{{ p.stack | join(' · ') }}</span></li>
+        {%- endfor %}
+      </ul>
+    </article>
+
+    <article class="card" data-stage="6">
+      <p class="eyebrow"><b>06</b> · serve · <span class="mono">exposure: say_hi</span></p>
+      <h2><span class="mono" style="font-size:.5em">select * from ismael</span><br>where <em>interested</em> = true</h2>
+      <p>Data platforms, dbt, Airflow, side projects, or pipelines that don't page anyone at 3am. Happy to chat.</p>
+      <div class="links">
+        <a class="btn primary" href="{{ profile.linkedin_url }}">LinkedIn ↗</a>
+        <a class="btn" href="{{ profile.github_url }}">GitHub ↗</a>
+        <a class="btn" href="cv.pdf" download>CV (PDF)</a>
+      </div>
+      <p class="small labels-intro">Or open an issue. The labels are provisioned by Terraform:</p>
+      <div class="labels">
+        {%- for l in labels %}<a href="{{ l.new_issue_url }}" title="{{ l.description }}"><i style="background:{{ l.color }}"></i>{{ l.label }}</a>{% endfor %}
+      </div>
+      <p class="stamp mono">built {{ run.finished_at[:10] }} by {{ run.orchestrator }}{% if run.run_url %} · <a href="{{ run.run_url }}">run {{ run.run_id }}</a>{% endif %} · commit {{ run.commit[:7] }} · <a href="data/run.json">run.json</a></p>
+    </article>
+
+  </div>
+</div>
+
+<script type="application/json" id="engine-data">{{ engine_data | tojson }}</script>
+<script src="engine.js?v={{ run.commit[:7] }}" defer></script>
+</body>
+</html>
