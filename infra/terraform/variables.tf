@@ -1,0 +1,25 @@
+variable "owner" {
+  description = "GitHub account that owns the repos."
+  type        = string
+  default     = "isroma"
+}
+
+variable "projects" {
+  description = "Side-project repos shown on the Projects Shipped card. Read only: Terraform never changes them."
+  type        = set(string)
+  default     = ["sol-y-cerveza", "badajoz-surfers", "rodmarzz"]
+}
+
+variable "say_hi_labels" {
+  description = "Issue labels behind the Say Hi card. Visitors pick one when they open an issue."
+  type = map(object({
+    color       = string
+    description = string
+  }))
+  default = {
+    "hire-me"             = { color = "bf4520", description = "You have a role in mind" }
+    "beer-recommendation" = { color = "e0a526", description = "A terrace Sol y Cerveza is missing" }
+    "bug-in-my-career"    = { color = "4f5d75", description = "Something on the page is wrong" }
+    "just-saying-hi"      = { color = "8a94a6", description = "No agenda, just hello" }
+  }
+}
