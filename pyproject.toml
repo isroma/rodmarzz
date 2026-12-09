@@ -41,3 +41,8 @@ files = ["pipeline", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# Airflow is only installed in the image (dependency group `airflow`); the DAG test skips without it
+[[tool.mypy.overrides]]
+module = ["airflow.*"]
+ignore_missing_imports = true
