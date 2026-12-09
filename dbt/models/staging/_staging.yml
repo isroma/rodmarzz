@@ -1,0 +1,98 @@
+version: 2
+
+models:
+  - name: stg_companies
+    columns:
+      - name: company_id
+        data_tests: [unique, not_null]
+      - name: company_name
+        data_tests: [not_null]
+
+  - name: stg_roles
+    columns:
+      - name: role_id
+        data_tests: [unique, not_null]
+      - name: company_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_companies'), field: company_id}
+      - name: started_on
+        data_tests: [not_null]
+
+  - name: stg_achievements
+    columns:
+      - name: achievement_id
+        data_tests: [unique, not_null]
+      - name: role_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_roles'), field: role_id}
+
+  - name: stg_technologies
+    columns:
+      - name: tech
+        data_tests: [unique, not_null]
+      - name: category
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [warehouse, orchestration, transform, infra, language, cloud, processing, tooling]
+
+  - name: stg_role_technologies
+    description: technologies_are_known lives here as a relationships test.
+    columns:
+      - name: role_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_roles'), field: role_id}
+      - name: tech
+        data_tests:
+          - relationships:
+              name: technologies_are_known
+              arguments: {to: ref('stg_technologies'), field: tech}
+
+  - name: stg_projects
+    columns:
+      - name: project_id
+        data_tests: [unique, not_null]
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments: {values: [live, in progress]}
+      - name: summary
+        data_tests:
+          - not_null
+          - max_length:
+              name: summaries_are_short
+              arguments: {length: "{{ var('max_summary_length') }}"}
+      - name: repo
+        description: Every project must be read by Terraform, or it has no links.
+        data_tests:
+          - relationships:
+              name: projects_are_in_terraform
+              arguments: {to: ref('stg_github_repos'), field: repo}
+
+  - name: stg_principles
+    columns:
+      - name: test_name
+        data_tests: [unique, not_null]
+
+  - name: stg_github_repos
+    columns:
+      - name: repo
+        data_tests: [unique, not_null]
+      - name: visibility
+        data_tests:
+          - accepted_values:
+              arguments: {values: [public, private]}
+
+  - name: stg_say_hi_labels
+    columns:
+      - name: label
+        data_tests: [unique, not_null]
+
+  - name: stg_github_contributions
+    columns:
+      - name: contribution_date
+        data_tests: [unique]

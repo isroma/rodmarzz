@@ -1,0 +1,78 @@
+"""dist/data/*.json -> dist/index.html. Cards are rendered at build time; the engine only animates."""
+
+import json
+import logging
+import shutil
+from typing import Any
+
+from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
+
+from pipeline import config
+
+log = logging.getLogger(__name__)
+
+Tables = dict[str, list[dict[str, Any]]]
+
+
+def load_tables() -> tuple[Tables, dict[str, Any]]:
+    data = config.DIST / "data"
+    tables = {
+        p.stem: json.loads(p.read_text(encoding="utf-8")) for p in data.glob("*.json") if p.stem != "run"
+    }
+    run = json.loads((data / "run.json").read_text(encoding="utf-8"))
+    return tables, run
+
+
+def engine_data(t: Tables, run: dict[str, Any]) -> dict[str, Any]:
+    """What engine.js needs: particle chips per machine, the Tests tag, the heatmap floor."""
+    tests = run["tests"]
+    featured = [n for n in ("no_overlapping_roles", "timeline_has_no_gaps") if n in tests["names"]]
+    return {
+        "activity": [w["intensity"] for w in t["mart_activity"]],
+        "chips": {
+            "sources": ["cv.pdf", *[r["company_id"] for r in t["mart_cv"]], "final_v2(3).xlsx"],
+            "ingest": [s["tech"] for s in t["mart_skills"] if s["is_current"]][:5],
+            "staging": ["cast()", "dedup", "trim()", "coalesce()", "qualify"],
+            "tests": [
+                f"{tests['passed']}/{tests['total']} ✓",
+                *[f"{n} ✓" for n in featured],
+                "unique ✓",
+                "not_null ✓",
+            ],
+            "marts": [p["project_id"] for p in t["mart_projects"]] + ["mart_projects"],
+            "serve": ["200 OK", "hire-me", "say hi", "select *", "linkedin"],
+        },
+    }
+
+
+def context(t: Tables, run: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "profile": t["mart_profile"][0],
+        "cv": t["mart_cv"],
+        "education": t["stg_education"],
+        "skills": t["mart_skills"],
+        "activity": t["mart_activity"],
+        "principles": t["stg_principles"],
+        "projects": t["mart_projects"],
+        "labels": t["stg_say_hi_labels"],
+        "run": run,
+        "engine_data": engine_data(t, run),
+    }
+
+
+def run() -> None:
+    """Render index.html and copy the static assets and the CV next to it."""
+    tables, run_info = load_tables()
+    env = Environment(
+        loader=FileSystemLoader(config.SITE / "templates"),
+        autoescape=select_autoescape(["html", "j2"]),
+        undefined=StrictUndefined,
+        trim_blocks=False,
+    )
+    html = env.get_template("index.html.j2").render(**context(tables, run_info))
+    (config.DIST / "index.html").write_text(html, encoding="utf-8")
+    for f in (config.SITE / "static").iterdir():
+        shutil.copy2(f, config.DIST / f.name)
+    shutil.copy2(config.DATA / "cv.pdf", config.DIST / "cv.pdf")
+    (config.DIST / ".nojekyll").touch()
+    log.info("Rendered %s", config.DIST / "index.html")

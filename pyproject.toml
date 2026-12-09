@@ -1,0 +1,43 @@
+[project]
+name = "rodmarzz"
+version = "0.1.0"
+description = "The pipeline that builds my landing page"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "dbt-core>=1.10,<1.12",
+    "dbt-duckdb>=1.9,<1.11",
+    "duckdb>=1.3,<2",
+    "jinja2>=3.1,<4",
+    "pyyaml>=6,<7",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.15",
+    "pytest>=8",
+    "ruff>=0.11",
+    "sqlfluff>=3.4",
+    "types-pyyaml",
+]
+airflow = [
+    "apache-airflow>=3.1,<3.2",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+package = false
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["pipeline", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
