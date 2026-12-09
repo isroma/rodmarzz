@@ -1,0 +1,30 @@
+# category is one of: warehouse, orchestration, transform, infra, language, cloud, processing, tooling
+- {tech: snowflake, category: warehouse}
+- {tech: duckdb, category: warehouse}
+- {tech: postgresql, category: warehouse}
+- {tech: mysql, category: warehouse}
+- {tech: mongodb, category: warehouse}
+- {tech: sqlite, category: warehouse}
+- {tech: hive, category: warehouse}
+- {tech: synapse, category: warehouse}
+- {tech: airflow, category: orchestration}
+- {tech: adf, category: orchestration}
+- {tech: logic apps, category: orchestration}
+- {tech: dbt, category: transform}
+- {tech: spark, category: processing}
+- {tech: databricks, category: processing}
+- {tech: hadoop, category: processing}
+- {tech: terraform, category: infra}
+- {tech: docker, category: infra}
+- {tech: kubernetes, category: infra}
+- {tech: github actions, category: infra}
+- {tech: jenkins, category: infra}
+- {tech: python, category: language}
+- {tech: sql, category: language}
+- {tech: typescript, category: language}
+- {tech: azure, category: cloud}
+- {tech: aws, category: cloud}
+- {tech: cloudflare, category: cloud}
+- {tech: git, category: tooling}
+- {tech: sonarqube, category: tooling}
+- {tech: unity, category: tooling}

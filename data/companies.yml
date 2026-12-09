@@ -1,0 +1,5 @@
+# One row per employer. short_name is what the CV card shows. `client` is who the work was actually for, when it went through consulting.
+- {company_id: telefonica, name: Telefónica I+D, short_name: Telefónica I+D, industry: telecom, city: Madrid, country: Spain}
+- {company_id: bluetab, name: "Bluetab, an IBM Company", short_name: Bluetab, industry: consulting, city: Madrid, country: Spain, client: Banco Santander}
+- {company_id: matica, name: Mática Partners, short_name: Mática, industry: consulting, city: Madrid, country: Spain, client: PepsiCo}
+- {company_id: pepsico, name: PepsiCo, short_name: PepsiCo, industry: food & beverage, city: Vitoria-Gasteiz, country: Spain}
