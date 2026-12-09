@@ -1,0 +1,19 @@
+# Local Airflow: `make up`, then http://localhost:8080 (no login, local only).
+# The code is mounted, so edits show up without rebuilding the image.
+services:
+  airflow:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    command: airflow standalone
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      GH_READ_TOKEN: ${GH_READ_TOKEN:-}
+    volumes:
+      - ./data:/app/data:ro
+      - ./dbt:/app/dbt:ro
+      - ./dags:/app/dags:ro
+      - ./pipeline:/app/pipeline:ro
+      - ./site:/app/site:ro
+      - ./dist:/app/dist
