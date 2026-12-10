@@ -30,9 +30,9 @@ models:
         data_tests: [unique, not_null]
 
   - name: mart_activity
-    description: Weekly contribution heatmap drawn on the factory floor.
+    description: Monthly contribution heatmap drawn on the factory floor, since the first role.
     columns:
-      - name: week_start
+      - name: month_start
         data_tests: [unique]
       - name: intensity
         data_tests:
