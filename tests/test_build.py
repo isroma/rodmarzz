@@ -14,8 +14,7 @@ def test_full_build(tmp_path: Path) -> None:
         **os.environ,
         "RODMARZZ_BUILD": str(tmp_path / "build"),
         "RODMARZZ_DIST": str(tmp_path / "dist"),
-        "GH_READ_TOKEN": "",
-        "GITHUB_TOKEN": "",
+        "RODMARZZ_OFFLINE": "1",
     }
     subprocess.run([sys.executable, "-m", "pipeline", "build"], cwd=ROOT, env=env, check=True)
 

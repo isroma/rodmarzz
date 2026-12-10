@@ -6,8 +6,6 @@
 # make tf-plan see what CI would apply. Applies only happen in CI, on merge to main
 
 export UV_NO_ENV_FILE := 1
-GH_READ_TOKEN ?= $(shell gh auth token 2>/dev/null)
-export GH_READ_TOKEN
 IMAGE ?= rodmarzz:local
 TOFU := GITHUB_TOKEN=$$(gh auth token) TF_VAR_read_token=$$(gh auth token) \
 	TF_VAR_state_passphrase=$$(security find-generic-password -a rodmarzz -s rodmarzz-tf-state-passphrase -w) \
@@ -38,7 +36,7 @@ image: tf-outputs
 # The DAG logs go to stderr; the built site comes back on stdout as a tar stream (no bind-mount permission issues)
 dag: image
 	mkdir -p dist
-	docker run --rm -e GH_READ_TOKEN $(IMAGE) run-dag --tar | tar -xf - -C dist
+	docker run --rm $(IMAGE) run-dag --tar | tar -xf - -C dist
 
 up: tf-outputs
 	docker compose up --build

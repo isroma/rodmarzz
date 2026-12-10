@@ -32,8 +32,25 @@ def test_private_repos_have_no_links(tmp_path: Path) -> None:
     assert all(r["html_url"] is None and r["homepage"] is None for r in private)
 
 
-def test_no_token_skips_the_calendar() -> None:
-    assert extract.fetch_contributions("someone", None) == []
+def test_calendar_counts_are_joined_to_dates_by_cell_id() -> None:
+    # Tooltips have no year: the same day last year (17) and this year (26) must not mix
+    rows = extract.parse_calendar((FIXTURES / "contributions.html").read_text())
+    assert [(r["contribution_date"], r["contribution_count"]) for r in rows] == [
+        ("2025-12-09", 17),
+        ("2026-12-09", 26),
+        ("2026-12-10", 0),
+        ("2026-12-11", 1),
+    ]
+
+
+def test_calendar_without_days_fails_loudly() -> None:
+    with pytest.raises(RuntimeError, match="changed its HTML"):
+        extract.parse_calendar("<html><body>GitHub redesign</body></html>")
+
+
+def test_offline_skips_the_calendar(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RODMARZZ_OFFLINE", "1")
+    assert extract.fetch_contributions("someone") == []
 
 
 def test_missing_outputs_outside_a_git_repo_fails_clearly(

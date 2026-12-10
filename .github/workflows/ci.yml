@@ -33,8 +33,6 @@ jobs:
       - run: uv run pytest
       - name: Build the site
         run: uv run python -m pipeline build
-        env:
-          GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN || github.token }}
       - uses: actions/upload-artifact@v4
         with:
           name: site-preview
@@ -60,8 +58,6 @@ jobs:
       - name: airflow dags test build_site
         run: |
           mkdir -p dist
-          docker run --rm -e GH_READ_TOKEN -e GITHUB_SHA rodmarzz:ci run-dag --tar | tar -xf - -C dist
+          docker run --rm -e GITHUB_SHA rodmarzz:ci run-dag --tar | tar -xf - -C dist
           test -s dist/index.html
           python3 -c "import json,sys; t=json.load(open('dist/data/run.json'))['tests']; print(t['passed'], '/', t['total'], 'tests passed'); sys.exit(t['failed'] > 0)"
-        env:
-          GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN || github.token }}

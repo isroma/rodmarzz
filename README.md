@@ -60,7 +60,7 @@ Needs [uv](https://docs.astral.sh/uv/) and a clone of the repo.
 uv run python -m pipeline serve   # build the site, then http://localhost:8000
 ```
 
-The first run fetches the OpenTofu outputs from the `tfstate` branch. The heatmap uses `gh auth token` if the GitHub CLI is logged in, and is skipped otherwise.
+The first run fetches the OpenTofu outputs from the `tfstate` branch. The heatmap is read from the public contribution calendar, no token needed.
 
 ### Develop
 

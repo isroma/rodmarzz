@@ -3,9 +3,11 @@
 import json
 import logging
 import os
+import re
 import subprocess
 import urllib.request
 from datetime import UTC, datetime
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -31,16 +33,6 @@ SEEDS = [
     "extras",
     "profile",
 ]
-
-CONTRIBUTIONS_QUERY = """
-query($login: String!) {
-  user(login: $login) {
-    contributionsCollection {
-      contributionCalendar { weeks { contributionDays { date contributionCount } } }
-    }
-  }
-}
-"""
 
 
 def read_seed(name: str, data_dir: Path = config.DATA) -> list[Row]:
@@ -79,36 +71,60 @@ def read_terraform_outputs(data_dir: Path = config.DATA) -> dict[str, list[Row]]
     return {"github_repos": list(out["projects"].values()), "say_hi_labels": labels}
 
 
-def gh_token() -> str | None:
-    """The GitHub CLI's token, if it's installed and logged in. Enough for the contribution calendar."""
-    try:
-        out = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True)
-    except FileNotFoundError:
-        return None
-    return out.stdout.strip() or None
+CALENDAR_URL = "https://github.com/users/{login}/contributions"
 
 
-def fetch_contributions(login: str, token: str | None) -> list[Row]:
-    """Daily contribution counts from GitHub's calendar. Counts only: no repo names, no org data."""
-    if not token:
-        log.warning("No GitHub token: skipping the contribution calendar")
+class _CalendarParser(HTMLParser):
+    """Day cells carry the date and an id; the tooltip pointing at that id carries the count."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.dates: dict[str, str] = {}  # cell id -> yyyy-mm-dd
+        self.labels: dict[str, str] = {}  # cell id -> "3 contributions on December 9th."
+        self._tooltip_for: str | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        a = dict(attrs)
+        if tag == "td" and a.get("data-date") and a.get("id"):
+            self.dates[a["id"] or ""] = a["data-date"] or ""
+        elif tag == "tool-tip":
+            self._tooltip_for = a.get("for")
+
+    def handle_data(self, data: str) -> None:
+        if self._tooltip_for:
+            self.labels[self._tooltip_for] = data
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "tool-tip":
+            self._tooltip_for = None
+
+
+def parse_calendar(html: str) -> list[Row]:
+    """Daily counts from the public contributions page: what the profile shows, private work as counts."""
+    parser = _CalendarParser()
+    parser.feed(html)
+    rows = []
+    for cell, day in parser.dates.items():
+        label = parser.labels.get(cell, "")
+        match = re.match(r"(No|\d+) contributions? on ", label)
+        if not match:
+            raise RuntimeError(f"Unexpected contribution label for {day}: {label!r}")
+        count = 0 if match[1] == "No" else int(match[1])
+        rows.append({"contribution_date": day, "contribution_count": count})
+    if not rows:
+        raise RuntimeError("No days found on the contributions page; has GitHub changed its HTML?")
+    return sorted(rows, key=lambda r: r["contribution_date"])
+
+
+def fetch_contributions(login: str) -> list[Row]:
+    """The public contribution calendar. No token: it's the same page an anonymous visitor gets."""
+    if os.environ.get("RODMARZZ_OFFLINE"):
+        log.warning("RODMARZZ_OFFLINE is set: skipping the contribution calendar")
         return []
-    body = json.dumps({"query": CONTRIBUTIONS_QUERY, "variables": {"login": login}}).encode()
-    req = urllib.request.Request(
-        "https://api.github.com/graphql",
-        data=body,
-        headers={"Authorization": f"bearer {token}", "User-Agent": "rodmarzz-pipeline"},
-    )
+    url = CALENDAR_URL.format(login=login)
+    req = urllib.request.Request(url, headers={"User-Agent": "rodmarzz-pipeline"})
     with urllib.request.urlopen(req, timeout=30) as resp:
-        payload = json.load(resp)
-    if "errors" in payload:
-        raise RuntimeError(f"GitHub GraphQL error: {payload['errors']}")
-    weeks = payload["data"]["user"]["contributionsCollection"]["contributionCalendar"]["weeks"]
-    return [
-        {"contribution_date": d["date"], "contribution_count": d["contributionCount"]}
-        for w in weeks
-        for d in w["contributionDays"]
-    ]
+        return parse_calendar(resp.read().decode("utf-8"))
 
 
 def load_table(con: duckdb.DuckDBPyConnection, table: str, rows: list[Row], source: str) -> int:
@@ -125,22 +141,22 @@ def load_table(con: duckdb.DuckDBPyConnection, table: str, rows: list[Row], sour
 
 
 def load_contributions(con: duckdb.DuckDBPyConnection, rows: list[Row]) -> int:
-    """The calendar can be empty (no token locally), so the table is typed up front."""
+    """The calendar can be empty (RODMARZZ_OFFLINE), so the table is typed up front."""
     con.execute(
         "create or replace table raw.github_contributions"
         " (contribution_date date, contribution_count integer, _source varchar, _loaded_at timestamptz)"
     )
     if rows:
         con.executemany(
-            "insert into raw.github_contributions values (?, ?, 'api.github.com/graphql', now())",
+            "insert into raw.github_contributions"
+            " values (?, ?, 'github.com/users/<login>/contributions', now())",
             [[r["contribution_date"], r["contribution_count"]] for r in rows],
         )
     return len(rows)
 
 
-def run(token: str | None = None) -> dict[str, int]:
+def run() -> dict[str, int]:
     """Load every source into raw. Returns row counts per table."""
-    token = token or os.environ.get("GH_READ_TOKEN") or os.environ.get("GITHUB_TOKEN") or gh_token()
     started_at = datetime.now(UTC)
     config.BUILD.mkdir(parents=True, exist_ok=True)
     counts: dict[str, int] = {}
@@ -151,7 +167,7 @@ def run(token: str | None = None) -> dict[str, int]:
         for table, rows in read_terraform_outputs().items():
             counts[table] = load_table(con, table, rows, "data/terraform/outputs.json")
         login = read_seed("profile")[0]["github_login"]
-        counts["github_contributions"] = load_contributions(con, fetch_contributions(login, token))
+        counts["github_contributions"] = load_contributions(con, fetch_contributions(login))
     (config.BUILD / "extract.json").write_text(
         json.dumps({"started_at": started_at.isoformat(), "rows": counts}, indent=2), encoding="utf-8"
     )
