@@ -1,4 +1,5 @@
--- Contributions per week for the last year, every week present (zero when GitHub has nothing),
+-- Contributions per week (Sunday to Saturday, as on GitHub) for the last year,
+-- every week present (zero when GitHub has nothing),
 -- bucketed 0-4 for the heatmap on the factory floor. Buckets are quartiles of the non-zero weeks,
 -- so the shape shows and the totals don't.
 with days as (
@@ -7,8 +8,8 @@ with days as (
 
 weeks as (
     select cast(unnest(generate_series(
-        date_trunc('week', {{ as_of() }} - interval 51 week),
-        date_trunc('week', {{ as_of() }}),
+        {{ week_start(as_of() ~ ' - interval 51 week') }},
+        {{ week_start(as_of()) }},
         interval 1 week
     )) as date) as week_start
 ),
@@ -18,7 +19,7 @@ per_week as (
         weeks.week_start,
         coalesce(sum(days.contribution_count), 0) as contributions
     from weeks
-    left join days on date_trunc('week', days.contribution_date) = weeks.week_start
+    left join days on {{ week_start('days.contribution_date') }} = weeks.week_start
     group by weeks.week_start
 ),
 
