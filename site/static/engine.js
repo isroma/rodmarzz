@@ -97,12 +97,14 @@
     const machine = id => { const g = add('g', { class: 'machine', 'data-stage': id }, scene); const m = { id, g, parts: [] }; M.push(m); return m; };
     const part = (m, lift, dx = 0) => { const g = add('g', {}, m.g); m.parts.push({ g, lift: lift * LIFT, dx }); return g; };
 
-    let m = machine('sources');
-    box(part(m, 70, -46), 0, 0, 44, 18, 26); box(part(m, 120, 0), 0, 21, 44, 39, 36); mouth(part(m, 0), 44); box(part(m, 56, 44), 0, 42, 44, 60, 20);
+    let m = machine('sources'), p;
+    box(part(m, 70, -46), 0, 0, 44, 18, 26);
+    p = part(m, 120); box(p, 0, 21, 44, 39, 36); mouth(p, 44); // the mouth rides up with the box it is cut into
+    box(part(m, 56, 44), 0, 42, 44, 60, 20);
     segment(44, 104, 'raw');
 
     m = machine('ingest');
-    let p = part(m, 0);
+    p = part(m, 0);
     box(p, 104, 0, 180, 60, 34); mouth(p, 180);
     const [lx, ly] = P(150, 60, 22);
     add('ellipse', { class: 'lamp beat', 'data-anim': '', cx: lx, cy: ly, rx: 3, ry: 3 }, p);
