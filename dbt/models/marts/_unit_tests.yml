@@ -1,0 +1,79 @@
+version: 2
+
+# Logic checks on fixed inputs. The data tests in _marts.yml check the real data; these check the SQL.
+unit_tests:
+  - name: tenure_runs_to_as_of_and_gaps_are_counted
+    model: mart_timeline
+    overrides:
+      vars: {as_of: "2026-12-10"}
+    given:
+      - input: ref('stg_roles')
+        rows:
+          - {role_id: old, company_id: acme, started_on: 2020-01-01, ended_on: 2021-01-01, is_current: false}
+          - {role_id: now, company_id: acme, started_on: 2021-04-01, ended_on: null, is_current: true}
+      - input: ref('stg_companies')
+        rows:
+          - {company_id: acme, company_name: Acme}
+    expect:
+      rows:
+        - {role_id: old, tenure_months: 12, gap_months_before: null, sort_order: 1}
+        - {role_id: now, tenure_months: 68, gap_months_before: 3, sort_order: 2}
+
+  - name: years_per_tech_sum_across_roles
+    model: mart_skills
+    given:
+      - input: ref('stg_role_technologies')
+        rows:
+          - {role_id: old, tech: dbt}
+          - {role_id: now, tech: dbt}
+          - {role_id: old, tech: python}
+      - input: ref('stg_technologies')
+        rows:
+          - {tech: dbt, category: transform}
+          - {tech: python, category: language}
+          - {tech: never_used, category: tooling}
+      - input: ref('mart_timeline')
+        rows:
+          - {role_id: old, started_on: 2020-01-01, tenure_months: 24, is_current: false}
+          - {role_id: now, started_on: 2022-01-01, tenure_months: 18, is_current: true}
+    expect:
+      rows:
+        - {tech: dbt, years_used: 3.5, first_used_on: 2020-01-01, is_current: true, roles_used_in: 2, sort_order: 1}
+        - {tech: python, years_used: 2.0, first_used_on: 2020-01-01, is_current: false, roles_used_in: 1, sort_order: 2}
+
+  - name: heatmap_is_52_zero_filled_weeks_in_quartiles
+    model: mart_activity
+    overrides:
+      vars: {as_of: "2026-12-10"}
+    given:
+      - input: ref('stg_github_contributions')
+        rows:
+          - {contribution_date: 2025-12-01, contribution_count: 100} # before the window, ignored
+          - {contribution_date: 2025-12-16, contribution_count: 1}
+          - {contribution_date: 2026-03-10, contribution_count: 3}
+          - {contribution_date: 2026-06-03, contribution_count: 1}
+          - {contribution_date: 2026-06-04, contribution_count: 1}
+          - {contribution_date: 2026-12-08, contribution_count: 4}
+    expect:
+      format: sql
+      rows: |
+        with weeks as (
+            select cast(unnest(generate_series(date '2025-12-15', date '2026-12-07', interval 1 week)) as date)
+                as week_start
+        ),
+
+        expected (week_start, contributions, intensity) as (
+            values
+                (date '2025-12-15', 1, 1),
+                (date '2026-06-01', 2, 2),
+                (date '2026-03-09', 3, 3),
+                (date '2026-12-07', 4, 4)
+        )
+
+        select
+            weeks.week_start,
+            coalesce(expected.contributions, 0) as contributions,
+            coalesce(expected.intensity, 0) as intensity,
+            row_number() over (order by weeks.week_start) as sort_order
+        from weeks
+        left join expected using (week_start)

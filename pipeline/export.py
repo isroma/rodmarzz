@@ -45,6 +45,7 @@ def test_summary(run_results: Path) -> dict[str, Any]:
     """Count dbt test outcomes from run_results.json."""
     results = json.loads(run_results.read_text(encoding="utf-8"))["results"]
     tests = [r for r in results if r["unique_id"].startswith("test.")]
+    unit_tests = [r for r in results if r["unique_id"].startswith("unit_test.")]
     by_status: dict[str, int] = {}
     for t in tests:
         by_status[t["status"]] = by_status.get(t["status"], 0) + 1
@@ -55,6 +56,7 @@ def test_summary(run_results: Path) -> dict[str, Any]:
         "warned": by_status.get("warn", 0),
         "failed": by_status.get("fail", 0) + by_status.get("error", 0),
         "names": sorted(t["unique_id"].split(".")[2] for t in tests),
+        "unit_tests": len(unit_tests),
         "models": len(models),
         "dbt_seconds": round(sum(r["execution_time"] for r in results), 2),
     }

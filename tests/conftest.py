@@ -13,11 +13,12 @@ def data_dir() -> Path:
 
 @pytest.fixture
 def run_results(tmp_path: Path) -> Path:
-    """A minimal dbt run_results.json: two models, three tests (pass, warn, fail)."""
+    """A minimal dbt run_results.json: two models, three tests (pass, warn, fail), one unit test."""
     results = [
         {"unique_id": "model.rodmarzz.mart_cv", "status": "success", "execution_time": 0.1},
         {"unique_id": "model.rodmarzz.mart_skills", "status": "success", "execution_time": 0.2},
         {"unique_id": "test.rodmarzz.no_overlapping_roles", "status": "pass", "execution_time": 0.01},
+        {"unique_id": "unit_test.rodmarzz.mart_skills.years", "status": "pass", "execution_time": 0.01},
         {"unique_id": "test.rodmarzz.timeline_has_no_gaps", "status": "warn", "execution_time": 0.01},
         {
             "unique_id": "test.rodmarzz.unique_mart_cv_company_id.abc",
