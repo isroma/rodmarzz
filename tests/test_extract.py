@@ -1,6 +1,8 @@
 from pathlib import Path
 
-from pipeline import extract
+import pytest
+
+from pipeline import config, extract
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -32,3 +34,11 @@ def test_private_repos_have_no_links(tmp_path: Path) -> None:
 
 def test_no_token_skips_the_calendar() -> None:
     assert extract.fetch_contributions("someone", None) == []
+
+
+def test_missing_outputs_outside_a_git_repo_fails_clearly(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(config, "ROOT", tmp_path)
+    with pytest.raises(RuntimeError, match="tfstate branch"):
+        extract.read_terraform_outputs(tmp_path)
