@@ -23,3 +23,9 @@ variable "say_hi_labels" {
     "just-saying-hi"      = { color = "8a94a6", description = "No agenda, just hello" }
   }
 }
+
+variable "state_passphrase" {
+  description = "Encrypts the state and plans (TF_VAR_state_passphrase). CI secret TF_STATE_PASSPHRASE; macOS Keychain locally."
+  type        = string
+  sensitive   = true
+}

@@ -2,6 +2,8 @@ from pathlib import Path
 
 from pipeline import extract
 
+FIXTURES = Path(__file__).parent / "fixtures"
+
 
 def test_role_technologies_are_flattened(data_dir: Path) -> None:
     rows = extract.read_seed("role_technologies", data_dir)
@@ -19,8 +21,10 @@ def test_seed_rows_keep_file_order(data_dir: Path) -> None:
     assert [r["_row"] for r in rows] == list(range(1, len(rows) + 1))
 
 
-def test_private_repos_have_no_links(data_dir: Path) -> None:
-    repos = extract.read_terraform_outputs(data_dir)["github_repos"]
+def test_private_repos_have_no_links(tmp_path: Path) -> None:
+    (tmp_path / "terraform").mkdir()
+    (tmp_path / "terraform" / "outputs.json").write_text((FIXTURES / "terraform_outputs.json").read_text())
+    repos = extract.read_terraform_outputs(tmp_path)["github_repos"]
     private = [r for r in repos if r["visibility"] == "private"]
     assert private, "expected at least one private repo in the fixture data"
     assert all(r["html_url"] is None and r["homepage"] is None for r in private)

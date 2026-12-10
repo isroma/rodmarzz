@@ -1,4 +1,4 @@
-"""End to end: the real pipeline into a temp dir. Needs dbt, no network."""
+"""End to end: the real pipeline into a temp dir. Needs dbt and the OpenTofu outputs (make tf-outputs)."""
 
 import json
 import os

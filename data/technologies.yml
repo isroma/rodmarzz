@@ -15,6 +15,7 @@
 - {tech: databricks, category: processing}
 - {tech: hadoop, category: processing}
 - {tech: terraform, category: infra}
+- {tech: opentofu, category: infra}
 - {tech: docker, category: infra}
 - {tech: kubernetes, category: infra}
 - {tech: github actions, category: infra}
