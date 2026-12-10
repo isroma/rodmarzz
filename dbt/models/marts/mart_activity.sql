@@ -7,8 +7,8 @@ with days as (
 
 weeks as (
     select cast(unnest(generate_series(
-        date_trunc('week', current_date - interval 51 week),
-        date_trunc('week', current_date),
+        date_trunc('week', {{ as_of() }} - interval 51 week),
+        date_trunc('week', {{ as_of() }}),
         interval 1 week
     )) as date) as week_start
 ),
