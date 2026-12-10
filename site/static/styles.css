@@ -78,19 +78,15 @@
   /* ---------- SVG engine ---------- */
   #engine path, #engine line { vector-effect: non-scaling-stroke; }
   .face-top { fill: var(--face-top); } .face-l { fill: var(--face-l); } .face-r { fill: var(--face-r); }
-  .machine { cursor: pointer; --dim: 0; }
-  /* Inactive machines fade towards the paper colour but stay opaque, so they still hide the packets inside them */
-  .machine .face-top { fill: color-mix(in srgb, var(--paper) calc(var(--dim) * 100%), var(--face-top)); }
-  .machine .face-l { fill: color-mix(in srgb, var(--paper) calc(var(--dim) * 100%), var(--face-l)); }
-  .machine .face-r { fill: color-mix(in srgb, var(--paper) calc(var(--dim) * 100%), var(--face-r)); }
-  .machine path { stroke-opacity: calc(1 - var(--dim)); }
+  .machine { cursor: pointer; }
+  .occluder path { fill: #000; stroke: #000; stroke-width: 1; }
   .machine path { stroke: var(--edge); stroke-width: 1; stroke-linejoin: round; transition: fill var(--step) var(--ease), stroke var(--step) var(--ease); }
   .machine.is-active .face-top { fill: var(--acc-top); } .machine.is-active .face-l { fill: var(--acc-l); } .machine.is-active .face-r { fill: var(--acc-r); }
   .machine.is-active path { stroke: var(--accent); }
   .machine:hover:not(.is-active) path { stroke: var(--accent); }
   .plate-top { fill: var(--plate); } .plate-side { fill: var(--plate-side); }
   .belt { fill: var(--belt); } .belt-line { stroke: var(--rule-solid); stroke-dasharray: 6 5; stroke-width: 1; fill: none; }
-  .machine .mouth { fill: color-mix(in srgb, var(--paper) calc(var(--dim) * 100%), var(--mouth)); opacity: .85; stroke: none; }
+  .machine .mouth { fill: var(--mouth); opacity: .85; stroke: none; }
   .machine .band { fill: none; stroke-width: .7; opacity: .45; }
   .hub { fill: var(--edge); }
   .machine .lamp { stroke: none; fill: var(--accent); }
