@@ -55,6 +55,7 @@
     LIFT = PORT ? .62 : 1; // exploded parts rise less in portrait, where "up" is the previous machine
     svg.textContent = '';
     svg.classList.toggle('portrait', PORT);
+    const defs = add('defs', {});
     const scene = add('g', {});
 
     // Plate and conveyor
@@ -89,7 +90,17 @@
         p.setAttribute('transform', `translate(${ax + (bx - ax) * t},${ay + (by - ay) * t})`);
         p.style.cssText = `--x0:${ax}px;--y0:${ay}px;--x1:${bx}px;--y1:${by}px;--dur:${dur}s;--delay:${-dur * t}s`;
       }
-      return { xa: xa + 7, xb: xb + 8, dur, period: dur / n };
+      return { g, xa: xa + 7, xb: xb + 8, dur, period: dur / n };
+    }
+    // Machines are translucent when inactive, so packets are masked out by the silhouette of whatever they
+    // run into or behind. A point inside (or behind) a convex box always projects inside its outline.
+    let nMask = 0;
+    function occlude(seg, draw) {
+      const id = 'occ' + nMask++, big = { x: -5000, y: -5000, width: 10000, height: 10000 };
+      const mk = add('mask', { id, maskUnits: 'userSpaceOnUse', ...big }, defs);
+      add('rect', { ...big, fill: '#fff' }, mk);
+      draw(add('g', { class: 'occluder' }, mk));
+      seg.g.setAttribute('mask', `url(#${id})`);
     }
 
     // Machines are built from parts; each part flies to (dx, -lift) when its machine explodes
@@ -97,12 +108,14 @@
     const machine = id => { const g = add('g', { class: 'machine', 'data-stage': id }, scene); const m = { id, g, parts: [] }; M.push(m); return m; };
     const part = (m, lift, dx = 0) => { const g = add('g', {}, m.g); m.parts.push({ g, lift: lift * LIFT, dx }); return g; };
 
-    let m = machine('sources');
-    box(part(m, 70, -46), 0, 0, 44, 18, 26); box(part(m, 120, 0), 0, 21, 44, 39, 36); mouth(part(m, 0), 44); box(part(m, 56, 44), 0, 42, 44, 60, 20);
-    segment(44, 104, 'raw');
+    let m = machine('sources'), p;
+    box(part(m, 70, -46), 0, 0, 44, 18, 26);
+    p = part(m, 120); box(p, 0, 21, 44, 39, 36); mouth(p, 44); // the mouth rides up with the box it is cut into
+    box(part(m, 56, 44), 0, 42, 44, 60, 20);
+    occlude(segment(44, 104, 'raw'), g => box(g, 104, 0, 180, 60, 34));
 
     m = machine('ingest');
-    let p = part(m, 0);
+    p = part(m, 0);
     box(p, 104, 0, 180, 60, 34); mouth(p, 180);
     const [lx, ly] = P(150, 60, 22);
     add('ellipse', { class: 'lamp beat', 'data-anim': '', cx: lx, cy: ly, rx: 3, ry: 3 }, p);
@@ -115,7 +128,7 @@
     const blades = add('g', { class: 'spin', 'data-anim': '' }, rot);
     for (let a = 0; a < 360; a += 60) add('path', { class: 'face-r', d: 'M0,0 L15,-4 L15,4 Z', transform: `rotate(${a})` }, blades);
     add('circle', { class: 'hub', r: 2.5 }, rot);
-    segment(180, 240, 'landed');
+    occlude(segment(180, 240, 'landed'), g => cyl(g, 276, 30, 36, 0, 28));
 
     m = machine('staging');
     p = part(m, 0);
@@ -131,6 +144,7 @@
     const testsBack = add('g', { class: 'machine', 'data-stage': 'tests' }, scene);
     box(testsBack, 356, -2, 366, 8, 56);
     const seg3 = segment(312, 410, 'clean');
+    occlude(seg3, g => { box(g, 356, 52, 366, 62, 56); box(g, 410, 0, 496, 60, 40); }); // the gate's front post, then marts
 
     m = machine('tests');
     m.extra = [testsBack];
@@ -147,7 +161,7 @@
     p = part(m, 0);
     box(p, 410, 0, 496, 60, 40); mouth(p, 496);
     cyl(part(m, 90, -30), 434, 18, 13, 40, 52, [26]); cyl(part(m, 140, 30), 470, 44, 13, 40, 38, [19]);
-    segment(496, 556, 'clean');
+    occlude(segment(496, 556, 'clean'), g => box(g, 556, 8, 620, 52, 12));
 
     m = machine('serve');
     box(part(m, 0), 556, 8, 620, 52, 12);
@@ -309,8 +323,8 @@
 
     M.forEach((mm, i) => {
       const d = clamp1(p - i - 1), e = es[i], ee = 1 - (1 - e) ** 3;
-      // Dim with solid colours (--dim in styles.css), not opacity, so packets inside never show through
-      mm.groups.forEach(g => g.style.setProperty('--dim', (.6 * Math.max(0, eMax - e)).toFixed(3)));
+      // Inactive machines turn translucent; the packets behind them are masked out (occlude)
+      mm.groups.forEach(g => g.setAttribute('opacity', (1 - .6 * Math.max(0, eMax - e)).toFixed(3)));
       mm.parts.forEach(q => q.g.setAttribute('transform', q.lift || q.dx ? `translate(${(q.dx * ee).toFixed(2)},${(-q.lift * ee).toFixed(2)})` : ''));
       mm.tag.setAttribute('transform', `translate(0,${(-mm.maxLift * ee).toFixed(2)})`);
       mm.tag.setAttribute('opacity', (1 - .88 * Math.max(0, eMax - e)).toFixed(3));
