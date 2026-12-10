@@ -28,6 +28,7 @@ jobs:
     secrets:
       GH_TF_TOKEN: ${{ secrets.GH_TF_TOKEN }}
       TF_STATE_PASSPHRASE: ${{ secrets.TF_STATE_PASSPHRASE }}
+      GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN }}
 
   build:
     needs: infra

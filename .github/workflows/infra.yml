@@ -18,6 +18,8 @@ on:
         required: true
       TF_STATE_PASSPHRASE:
         required: true
+      GH_READ_TOKEN:
+        required: true
 
 permissions: {}
 
@@ -33,6 +35,7 @@ jobs:
       pull-requests: write # post the plan
     env:
       GITHUB_TOKEN: ${{ secrets.GH_TF_TOKEN }}
+      TF_VAR_read_token: ${{ secrets.GH_READ_TOKEN }}
       TF_VAR_state_passphrase: ${{ secrets.TF_STATE_PASSPHRASE }}
       TF_IN_AUTOMATION: "1"
     defaults:

@@ -28,7 +28,15 @@ terraform {
   }
 }
 
-# Auth: GITHUB_TOKEN in the environment. In CI that's the GH_TF_TOKEN secret, locally `gh auth token`.
+# Two tokens, least privilege:
+#   default   writes this repo only. GITHUB_TOKEN env: the GH_TF_TOKEN secret in CI, `gh auth token` locally
+#   read      reads the side-project repos, no write access anywhere (GH_READ_TOKEN secret)
 provider "github" {
   owner = var.owner
+}
+
+provider "github" {
+  alias = "read"
+  owner = var.owner
+  token = var.read_token
 }

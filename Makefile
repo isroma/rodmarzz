@@ -9,7 +9,7 @@ export UV_NO_ENV_FILE := 1
 GH_READ_TOKEN ?= $(shell gh auth token 2>/dev/null)
 export GH_READ_TOKEN
 IMAGE ?= rodmarzz:local
-TOFU := GITHUB_TOKEN=$$(gh auth token) \
+TOFU := GITHUB_TOKEN=$$(gh auth token) TF_VAR_read_token=$$(gh auth token) \
 	TF_VAR_state_passphrase=$$(security find-generic-password -a rodmarzz -s rodmarzz-tf-state-passphrase -w) \
 	tofu -chdir=infra/terraform
 
