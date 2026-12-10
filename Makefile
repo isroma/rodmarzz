@@ -45,6 +45,7 @@ up: tf-outputs
 
 # OpenTofu outputs (public-safe repo metadata) from the last apply, kept next to the encrypted state
 tf-outputs:
+	mkdir -p data/terraform
 	git fetch -q origin tfstate
 	git show FETCH_HEAD:outputs.json > data/terraform/outputs.json
 
