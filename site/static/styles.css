@@ -64,8 +64,8 @@
   .projects .kind { font: 500 10px/1.9 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--soft); }
   .projects .kind.me { color: var(--accent); }
   .projects .go { grid-column: 1 / -1; font: 12px var(--mono); color: var(--soft); }
-  .projects .go a { color: var(--accent); text-decoration: none; margin-left: 12px; }
-  .projects .go a:hover { text-decoration: underline; }
+  .projects .go a { display: inline-block; margin-left: 6px; padding: 2px 10px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); text-decoration: none; transition: background var(--fast); }
+  .projects .go a:hover { background: var(--accent-tint); }
 
   .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border: 1px solid var(--rule-solid); border-radius: 6px; text-decoration: none; font: 500 14px var(--sans); background: var(--paper); transition: transform var(--fast) var(--ease), border-color var(--fast); }
@@ -78,14 +78,19 @@
   /* ---------- SVG engine ---------- */
   #engine path, #engine line { vector-effect: non-scaling-stroke; }
   .face-top { fill: var(--face-top); } .face-l { fill: var(--face-l); } .face-r { fill: var(--face-r); }
-  .machine { cursor: pointer; }
+  .machine { cursor: pointer; --dim: 0; }
+  /* Inactive machines fade towards the paper colour but stay opaque, so they still hide the packets inside them */
+  .machine .face-top { fill: color-mix(in srgb, var(--paper) calc(var(--dim) * 100%), var(--face-top)); }
+  .machine .face-l { fill: color-mix(in srgb, var(--paper) calc(var(--dim) * 100%), var(--face-l)); }
+  .machine .face-r { fill: color-mix(in srgb, var(--paper) calc(var(--dim) * 100%), var(--face-r)); }
+  .machine path { stroke-opacity: calc(1 - var(--dim)); }
   .machine path { stroke: var(--edge); stroke-width: 1; stroke-linejoin: round; transition: fill var(--step) var(--ease), stroke var(--step) var(--ease); }
   .machine.is-active .face-top { fill: var(--acc-top); } .machine.is-active .face-l { fill: var(--acc-l); } .machine.is-active .face-r { fill: var(--acc-r); }
   .machine.is-active path { stroke: var(--accent); }
   .machine:hover:not(.is-active) path { stroke: var(--accent); }
   .plate-top { fill: var(--plate); } .plate-side { fill: var(--plate-side); }
   .belt { fill: var(--belt); } .belt-line { stroke: var(--rule-solid); stroke-dasharray: 6 5; stroke-width: 1; fill: none; }
-  .machine .mouth { fill: var(--mouth); opacity: .85; stroke: none; }
+  .machine .mouth { fill: color-mix(in srgb, var(--paper) calc(var(--dim) * 100%), var(--mouth)); opacity: .85; stroke: none; }
   .machine .band { fill: none; stroke-width: .7; opacity: .45; }
   .hub { fill: var(--edge); }
   .machine .lamp { stroke: none; fill: var(--accent); }
@@ -142,9 +147,9 @@
   .stamp { font-size: 11px; color: var(--soft); margin-top: 8px; }
   .stamp a { color: var(--soft); }
   .heat { stroke: none; }
-  .heat.h0 { fill: var(--plate-side); opacity: .5; }
-  .heat.h1 { fill: var(--accent); opacity: .14; } .heat.h2 { fill: var(--accent); opacity: .3; }
-  .heat.h3 { fill: var(--accent); opacity: .5; } .heat.h4 { fill: var(--accent); opacity: .65; }
+  .heat.h0 { fill: var(--plate-side); opacity: .6; }
+  .heat.h1 { fill: var(--accent); opacity: .3; } .heat.h2 { fill: var(--accent); opacity: .48; }
+  .heat.h3 { fill: var(--accent); opacity: .66; } .heat.h4 { fill: var(--accent); opacity: .85; }
 
   /* Portrait engine: drawn at a smaller scale, so the SVG text is bigger in scene units (FS in engine.js) */
   #engine.portrait .tag .t-name { font-size: 18px; } #engine.portrait .tag .t-sub { font-size: 13.5px; }

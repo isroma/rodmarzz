@@ -126,12 +126,15 @@
     cyl(part(m, 52), 276, 30, 36, 28, 26, [13]);
     cyl(part(m, 104), 276, 30, 36, 54, 26, [13]);
     cyl(part(m, 160), 276, 30, 28, 80, 5);
+    // The gate's back post is drawn before the belt and the front post after it, so packets pass between them
+    const testsBack = add('g', { class: 'machine', 'data-stage': 'tests' }, scene);
+    box(testsBack, 356, -2, 366, 8, 56);
     const seg3 = segment(312, 410, 'clean');
 
     m = machine('tests');
+    m.extra = [testsBack];
     const GX = 361;
     p = part(m, 0);
-    box(p, 356, -2, 366, 8, 56);
     const scan = poly(p, 'scan', [P(GX,8,0), P(GX,52,0), P(GX,52,56), P(GX,8,56)], { 'aria-hidden': 'true', 'data-anim': '' });
     box(p, 356, 52, 366, 62, 56);
     const tCross = ((GX - seg3.xa) / (seg3.xb - seg3.xa)) * seg3.dur % seg3.period;
@@ -153,7 +156,12 @@
     add('path', { class: 'face-r flag', 'data-anim': '', d: `M${fx},${fy} L${fx + 36},${fy + 6} L${fx + 36},${fy + 28} L${fx},${fy + 22} Z` }, p);
 
     // Rest-state geometry
-    M.forEach(mm => { mm.bb = mm.g.getBBox(); mm.maxLift = Math.max(...mm.parts.map(q => q.lift)); });
+    const union = (a, b) => { const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y); return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y }; };
+    M.forEach(mm => {
+      mm.groups = [mm.g, ...(mm.extra || [])];
+      mm.bb = mm.groups.map(g => g.getBBox()).reduce(union);
+      mm.maxLift = Math.max(...mm.parts.map(q => q.lift));
+    });
     sceneBB = scene.getBBox();
     MAXLIFT = Math.max(...M.map(mm => mm.maxLift));
 
@@ -183,7 +191,7 @@
       const go = () => goTo(i + 1);
       t.addEventListener('click', go);
       t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-      mm.g.addEventListener('click', go);
+      mm.groups.forEach(g => g.addEventListener('click', go));
       mm.tag = t;
       mm.tagBox = [x, x + w];
     });
@@ -296,12 +304,13 @@
 
     M.forEach((mm, i) => {
       const d = clamp1(p - i - 1), e = es[i], ee = 1 - (1 - e) ** 3;
-      mm.g.setAttribute('opacity', (1 - .6 * Math.max(0, eMax - e)).toFixed(3));
+      // Dim with solid colours (--dim in styles.css), not opacity, so packets inside never show through
+      mm.groups.forEach(g => g.style.setProperty('--dim', (.6 * Math.max(0, eMax - e)).toFixed(3)));
       mm.parts.forEach(q => q.g.setAttribute('transform', q.lift || q.dx ? `translate(${(q.dx * ee).toFixed(2)},${(-q.lift * ee).toFixed(2)})` : ''));
       mm.tag.setAttribute('transform', `translate(0,${(-mm.maxLift * ee).toFixed(2)})`);
       mm.tag.setAttribute('opacity', (1 - .88 * Math.max(0, eMax - e)).toFixed(3));
       const on = e > .5;
-      mm.g.classList.toggle('is-active', on); mm.tag.classList.toggle('is-active', on);
+      mm.groups.forEach(g => g.classList.toggle('is-active', on)); mm.tag.classList.toggle('is-active', on);
       if (!reduce) {
         mm.pg.setAttribute('opacity', ee.toFixed(3));
         mm.particles.forEach(q => q.el.setAttribute('transform', `translate(${(q.ox + q.dx * ee).toFixed(2)},${(q.oy + q.dy * ee - d * 30).toFixed(2)}) rotate(${(q.rot * ee).toFixed(1)}) scale(${(.4 + .6 * ee).toFixed(3)})`));
