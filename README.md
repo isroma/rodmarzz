@@ -1,6 +1,6 @@
 # rodmarzz
 
-A small data pipeline whose output is a website: [isroma.github.io/rodmarzz](https://isroma.github.io/rodmarzz/).
+A small data pipeline whose output is my dev website: [isroma.github.io/rodmarzz](https://isroma.github.io/rodmarzz/).
 
 The sources are hand-written tables about my career and side projects. Airflow loads them into DuckDB, dbt models and tests them, and the marts are rendered into a static page and deployed to GitHub Pages every night. The engine drawn on the page is this pipeline.
 
@@ -14,15 +14,6 @@ flowchart LR
   E --> R[render<br>Jinja to HTML]
   R --> P[GitHub Pages]
 ```
-
-## Worth a look
-
-- [`mart_skills.sql`](dbt/models/marts/mart_skills.sql): years per technology are derived from role dates, not typed in, and only safe because `no_overlapping_roles` proves the roles never overlap.
-- [`dbt/tests/`](dbt/tests/): data tests applied to a career, e.g. [`timeline_has_no_gaps`](dbt/tests/timeline_has_no_gaps.sql) is a missing-date check on my own CV.
-- [dbt docs](https://isroma.github.io/rodmarzz/docs/): the lineage graph, from the YAML sources to the `website` exposure the page is rendered from.
-- [`_unit_tests.yml`](dbt/models/marts/_unit_tests.yml): dbt unit tests on fixed inputs for the mart logic (tenure, years per technology, heatmap buckets).
-- [`run.json`](https://isroma.github.io/rodmarzz/data/run.json): every deploy publishes what ran, row counts and test results, and the page shows them.
-- [`infra.yml`](.github/workflows/infra.yml): OpenTofu state encrypted and versioned on a branch, plan on the PR, apply on merge.
 
 ## Pipeline
 
