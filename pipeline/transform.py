@@ -1,7 +1,9 @@
 """dbt build: staging, marts and every test, against the DuckDB warehouse."""
 
+import json
 import logging
 import os
+from datetime import date
 
 from dbt.cli.main import dbtRunner
 
@@ -19,11 +21,16 @@ def dbt_env() -> dict[str, str]:
     }
 
 
-def run() -> None:
-    """Run `dbt build`. Raises if any model or error-severity test fails; warnings pass."""
+def run(as_of: date | None = None) -> None:
+    """Run `dbt build`. Raises if any model or error-severity test fails; warnings pass.
+
+    `as_of` is the date the marts are built for (the DAG's logical date); without it dbt uses today.
+    """
     os.environ.update(dbt_env())
-    args = ["build", "--project-dir", str(config.DBT_DIR), "--profiles-dir", str(config.DBT_DIR)]
-    result = dbtRunner().invoke(args)
-    if not result.success:
+    common = ["--project-dir", str(config.DBT_DIR), "--profiles-dir", str(config.DBT_DIR)]
+    if as_of:
+        common += ["--vars", json.dumps({"as_of": as_of.isoformat()})]
+    runner = dbtRunner()
+    if not runner.invoke(["build", *common]).success:
         raise RuntimeError("dbt build failed, see build/dbt/logs/dbt.log")
-    log.info("dbt build passed")
+    log.info("dbt build passed%s", f" for {as_of}" if as_of else "")
