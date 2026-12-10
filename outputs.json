@@ -1,0 +1,69 @@
+{
+  "issues_url": "https://github.com/isroma/rodmarzz/issues/new",
+  "projects": {
+    "badajoz-surfers": {
+      "description": "",
+      "homepage": null,
+      "html_url": null,
+      "repo": "badajoz-surfers",
+      "topics": [],
+      "visibility": "private"
+    },
+    "rodmarzz": {
+      "description": "The pipeline that builds my landing page: Airflow, dbt, DuckDB, Terraform, Docker",
+      "homepage": "https://isroma.github.io/rodmarzz/",
+      "html_url": "https://github.com/isroma/rodmarzz",
+      "repo": "rodmarzz",
+      "topics": [
+        "airflow",
+        "data-engineering",
+        "dbt",
+        "docker",
+        "duckdb",
+        "github-actions",
+        "portfolio",
+        "terraform"
+      ],
+      "visibility": "public"
+    },
+    "sol-y-cerveza": {
+      "description": "Which terraces in Badajoz are in the sun right now, and what a caña costs there. A 3D map with LiDAR buildings, trees and shadows for any time of day.",
+      "homepage": "https://isroma.github.io/sol-y-cerveza/",
+      "html_url": "https://github.com/isroma/sol-y-cerveza",
+      "repo": "sol-y-cerveza",
+      "topics": [
+        "badajoz",
+        "beer",
+        "cloudflare-workers",
+        "lidar",
+        "maplibre",
+        "openstreetmap",
+        "react",
+        "shade",
+        "spain",
+        "sun",
+        "terraces",
+        "typescript"
+      ],
+      "visibility": "public"
+    }
+  },
+  "say_hi_labels": {
+    "beer-recommendation": {
+      "color": "e0a526",
+      "description": "A terrace Sol y Cerveza is missing"
+    },
+    "bug-in-my-career": {
+      "color": "4f5d75",
+      "description": "Something on the page is wrong"
+    },
+    "hire-me": {
+      "color": "bf4520",
+      "description": "You have a role in mind"
+    },
+    "just-saying-hi": {
+      "color": "8a94a6",
+      "description": "No agenda, just hello"
+    }
+  }
+}
