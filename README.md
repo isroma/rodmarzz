@@ -15,6 +15,13 @@ flowchart LR
   R --> P[GitHub Pages]
 ```
 
+## Worth a look
+
+- [`mart_skills.sql`](dbt/models/marts/mart_skills.sql): years per technology are derived from role dates, not typed in, and only safe because `no_overlapping_roles` proves the roles never overlap.
+- [`dbt/tests/`](dbt/tests/): data tests applied to a career, e.g. [`timeline_has_no_gaps`](dbt/tests/timeline_has_no_gaps.sql) is a missing-date check on my own CV.
+- [`run.json`](https://isroma.github.io/rodmarzz/data/run.json): every deploy publishes what ran, row counts and test results, and the page shows them.
+- [`infra.yml`](.github/workflows/infra.yml): OpenTofu state encrypted and versioned on a branch, plan on the PR, apply on merge.
+
 ## Pipeline
 
 | Step | Code | What happens |
@@ -45,7 +52,17 @@ Two fine-grained tokens keep it least privilege: `GH_TF_TOKEN` writes this repo 
 
 ## Run it
 
-Needs [uv](https://docs.astral.sh/uv/). Docker and OpenTofu are optional.
+Needs [uv](https://docs.astral.sh/uv/) and a clone of the repo.
+
+```sh
+uv run python -m pipeline serve   # build the site, then http://localhost:8000
+```
+
+The first run fetches the OpenTofu outputs from the `tfstate` branch. The heatmap uses `gh auth token` if the GitHub CLI is logged in, and is skipped otherwise.
+
+### Develop
+
+Shortcuts in the `Makefile`. Docker and OpenTofu are only needed for the last three.
 
 ```sh
 make build    # the pipeline without Airflow, a few seconds
@@ -56,4 +73,6 @@ make up       # Airflow UI on http://localhost:8080
 make tf-plan  # what the next merge would apply (state passphrase from the macOS Keychain)
 ```
 
-`make build` uses `gh auth token` for the contribution calendar. Without it the heatmap is skipped and the rest still builds.
+## License
+
+Code under [MIT](LICENSE). The career content in `data/` is mine, all rights reserved.

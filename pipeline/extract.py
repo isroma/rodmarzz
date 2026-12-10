@@ -3,6 +3,7 @@
 import json
 import logging
 import os
+import subprocess
 import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
@@ -55,11 +56,36 @@ def read_seed(name: str, data_dir: Path = config.DATA) -> list[Row]:
     return [{**r, "_row": i} for i, r in enumerate(rows, start=1)]
 
 
+def fetch_terraform_outputs(path: Path) -> None:
+    """On a fresh clone outputs.json isn't there yet: take it from the tfstate branch, as CI does."""
+    log.info("No %s, fetching it from the tfstate branch", path)
+    git = ["git", "-C", str(config.ROOT)]
+    try:
+        subprocess.run([*git, "fetch", "-q", "origin", "tfstate"], check=True)
+        out = subprocess.run([*git, "show", "FETCH_HEAD:outputs.json"], check=True, capture_output=True)
+    except (FileNotFoundError, subprocess.CalledProcessError) as e:
+        raise RuntimeError(f"{path} is missing and the tfstate branch can't be read: {e}") from e
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(out.stdout)
+
+
 def read_terraform_outputs(data_dir: Path = config.DATA) -> dict[str, list[Row]]:
-    """OpenTofu outputs as raw tables. CI and `make tf-outputs` fetch them from the tfstate branch."""
-    out = json.loads((data_dir / "terraform" / "outputs.json").read_text(encoding="utf-8"))
+    """OpenTofu outputs as raw tables, from the tfstate branch (fetched on first run)."""
+    path = data_dir / "terraform" / "outputs.json"
+    if not path.exists():
+        fetch_terraform_outputs(path)
+    out = json.loads(path.read_text(encoding="utf-8"))
     labels = [{"label": k, **v, "issues_url": out["issues_url"]} for k, v in out["say_hi_labels"].items()]
     return {"github_repos": list(out["projects"].values()), "say_hi_labels": labels}
+
+
+def gh_token() -> str | None:
+    """The GitHub CLI's token, if it's installed and logged in. Enough for the contribution calendar."""
+    try:
+        out = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True)
+    except FileNotFoundError:
+        return None
+    return out.stdout.strip() or None
 
 
 def fetch_contributions(login: str, token: str | None) -> list[Row]:
@@ -114,7 +140,7 @@ def load_contributions(con: duckdb.DuckDBPyConnection, rows: list[Row]) -> int:
 
 def run(token: str | None = None) -> dict[str, int]:
     """Load every source into raw. Returns row counts per table."""
-    token = token or os.environ.get("GH_READ_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    token = token or os.environ.get("GH_READ_TOKEN") or os.environ.get("GITHUB_TOKEN") or gh_token()
     started_at = datetime.now(UTC)
     config.BUILD.mkdir(parents=True, exist_ok=True)
     counts: dict[str, int] = {}
