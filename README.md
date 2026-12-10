@@ -19,6 +19,8 @@ flowchart LR
 
 - [`mart_skills.sql`](dbt/models/marts/mart_skills.sql): years per technology are derived from role dates, not typed in, and only safe because `no_overlapping_roles` proves the roles never overlap.
 - [`dbt/tests/`](dbt/tests/): data tests applied to a career, e.g. [`timeline_has_no_gaps`](dbt/tests/timeline_has_no_gaps.sql) is a missing-date check on my own CV.
+- [dbt docs](https://isroma.github.io/rodmarzz/docs/): the lineage graph, from the YAML sources to the `website` exposure the page is rendered from.
+- [`_unit_tests.yml`](dbt/models/marts/_unit_tests.yml): dbt unit tests on fixed inputs for the mart logic (tenure, years per technology, heatmap buckets).
 - [`run.json`](https://isroma.github.io/rodmarzz/data/run.json): every deploy publishes what ran, row counts and test results, and the page shows them.
 - [`infra.yml`](.github/workflows/infra.yml): OpenTofu state encrypted and versioned on a branch, plan on the PR, apply on merge.
 
@@ -29,8 +31,8 @@ flowchart LR
 | Sources | `data/` | YAML tables (roles, companies, technologies, projects), OpenTofu outputs for the project repos, the GitHub contribution calendar |
 | Extract | `pipeline/extract.py` | Full-replace loads into DuckDB `raw`, so reruns give the same tables |
 | Transform | `dbt/` | Staging views, then the marts each card is rendered from, e.g. years per technology derived from role dates |
-| Test | `dbt/tests/`, `dbt/macros/` | Generic tests on every key plus custom ones: `no_overlapping_roles`, `timeline_has_no_gaps`, `projects_are_in_terraform`, `summaries_are_short` |
-| Export | `pipeline/export.py` | Marts to `dist/data/*.json`, plus `run.json` with row counts and test results |
+| Test | `dbt/tests/`, `dbt/macros/` | Generic tests on every key plus custom ones: `no_overlapping_roles`, `timeline_has_no_gaps`, `projects_are_in_terraform`, `summaries_are_short`. Unit tests in `_unit_tests.yml` check the mart SQL on fixed inputs |
+| Export | `pipeline/export.py` | The models the `website` exposure lists to `dist/data/*.json`, plus `run.json` with row counts and test results |
 | Render | `pipeline/render.py`, `site/` | Jinja renders the cards at build time; `engine.js` only animates |
 
 `dags/build_site.py` runs these as an Airflow 3 TaskFlow DAG. A failing error-severity test fails the run and nothing is deployed.

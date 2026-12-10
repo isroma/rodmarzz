@@ -31,3 +31,5 @@ def test_full_build(tmp_path: Path) -> None:
         assert p["project_name"] in html
     assert "github.com/isroma/badajoz-surfers" not in html  # private repo, never linked
     assert (dist / "cv.pdf").exists() and (dist / "engine.js").exists()
+    assert run["tests"]["unit_tests"] >= 3
+    assert "website" in (dist / "docs" / "index.html").read_text()  # dbt docs, with the exposure

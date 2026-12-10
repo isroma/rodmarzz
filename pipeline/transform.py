@@ -1,4 +1,4 @@
-"""dbt build: staging, marts and every test, against the DuckDB warehouse."""
+"""dbt build (staging, marts, data and unit tests) against the DuckDB warehouse, then the docs site."""
 
 import json
 import logging
@@ -22,7 +22,7 @@ def dbt_env() -> dict[str, str]:
 
 
 def run(as_of: date | None = None) -> None:
-    """Run `dbt build`. Raises if any model or error-severity test fails; warnings pass.
+    """Run `dbt build`, then `dbt docs generate --static`. Raises if a model or an error-severity test fails.
 
     `as_of` is the date the marts are built for (the DAG's logical date); without it dbt uses today.
     """
@@ -33,4 +33,8 @@ def run(as_of: date | None = None) -> None:
     runner = dbtRunner()
     if not runner.invoke(["build", *common]).success:
         raise RuntimeError("dbt build failed, see build/dbt/logs/dbt.log")
+    # Own target path: docs generate rewrites run_results.json, which export reads for the test counts
+    docs = ["docs", "generate", "--static", "--target-path", str(config.BUILD / "dbt" / "docs"), *common]
+    if not runner.invoke(docs).success:
+        raise RuntimeError("dbt docs generate failed, see build/dbt/logs/dbt.log")
     log.info("dbt build passed%s", f" for {as_of}" if as_of else "")
