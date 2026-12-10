@@ -1,58 +1,59 @@
-# Hi, I'm Ismael 👋
+# rodmarzz
 
-Senior Data Engineer. You've probably been a row in one of my tables.
+A small data pipeline whose output is a website: [isroma.github.io/rodmarzz](https://isroma.github.io/rodmarzz/).
 
-**→ [isroma.github.io/rodmarzz](https://isroma.github.io/rodmarzz/)**
-
-That page is the output of the data pipeline in this repo. The sources are small tables about my own career, Airflow loads them into DuckDB, dbt models and tests them, and the marts get rendered into the page. The engine on the page is a drawing of the pipeline that built it.
-
-## How it's built
+The sources are hand-written tables about my career and side projects. Airflow loads them into DuckDB, dbt models and tests them, and the marts are rendered into a static page and deployed to GitHub Pages every night. The engine drawn on the page is this pipeline.
 
 ```mermaid
 flowchart LR
-  subgraph Sources
-    S1[data/*.yml<br>roles, projects, skills]
-    S2[OpenTofu outputs<br>side-project repos]
-    S3[GitHub calendar<br>contributions per day]
-  end
-  S1 & S2 & S3 --> I[extract<br>DuckDB raw]
-  I --> D[dbt build<br>staging, marts, tests]
+  S1[data/*.yml] --> X[extract<br>DuckDB raw]
+  S2[OpenTofu outputs<br>project repos] --> X
+  S3[GitHub calendar<br>contributions per day] --> X
+  X --> D[dbt build<br>staging, marts, tests]
   D --> E[export<br>JSON + run.json]
   E --> R[render<br>Jinja to HTML]
   R --> P[GitHub Pages]
 ```
 
-| Step | What runs | Where |
+## Pipeline
+
+| Step | Code | What happens |
 |---|---|---|
-| Sources | Hand-written YAML from my CV, OpenTofu outputs for the project repos, my GitHub contribution calendar | `data/` |
-| Ingest | Full-replace loads into DuckDB `raw` | `pipeline/extract.py` |
-| Staging, marts | dbt-duckdb: typing and cleaning, then the tables each card is rendered from | `dbt/models/` |
-| Tests | Generic tests on every key, plus custom ones: `no_overlapping_roles`, `timeline_has_no_gaps`, `projects_are_in_terraform`, `summaries_are_short` | `dbt/` |
-| Serve | Marts to JSON, Jinja to HTML, deployed to Pages | `pipeline/export.py`, `pipeline/render.py` |
+| Sources | `data/` | YAML tables (roles, companies, technologies, projects), OpenTofu outputs for the project repos, the GitHub contribution calendar |
+| Extract | `pipeline/extract.py` | Full-replace loads into DuckDB `raw`, so reruns give the same tables |
+| Transform | `dbt/` | Staging views, then the marts each card is rendered from, e.g. years per technology derived from role dates |
+| Test | `dbt/tests/`, `dbt/macros/` | Generic tests on every key plus custom ones: `no_overlapping_roles`, `timeline_has_no_gaps`, `projects_are_in_terraform`, `summaries_are_short` |
+| Export | `pipeline/export.py` | Marts to `dist/data/*.json`, plus `run.json` with row counts and test results |
+| Render | `pipeline/render.py`, `site/` | Jinja renders the cards at build time; `engine.js` only animates |
 
-The Airflow DAG (`dags/build_site.py`) runs those steps in order. In GitHub Actions it runs nightly inside the project's Docker image with `airflow dags test`, so CI exercises the real DAG. The test count on the page comes from that run.
+`dags/build_site.py` runs these as an Airflow 3 TaskFlow DAG. A failing error-severity test fails the run and nothing is deployed.
 
-OpenTofu (`infra/terraform/`, Terraform-compatible HCL) reads the side-project repos (read only) and manages this repo: settings, Pages, branch protection, and the issue labels behind the page's "say hi" links. It runs like it would at work: a plan is posted on every PR that touches `infra/`, and merging to `main` applies it. The state is encrypted with OpenTofu's state encryption and versioned on the [`tfstate`](../../tree/tfstate) branch, one commit per apply, next to the public-safe `outputs.json` the pipeline reads. The nightly run does a refresh-only apply, so changes to the project repos reach the page without a PR.
+## Infra
+
+`infra/terraform/` is OpenTofu with the GitHub provider. It manages this repo (settings, Pages, branch protection, the issue labels behind the page's "say hi" links) and reads the project repos without changing them. State is encrypted with OpenTofu state encryption and versioned on the [`tfstate`](../../tree/tfstate) branch, one commit per apply, next to the `outputs.json` the pipeline reads.
+
+Two fine-grained tokens keep it least privilege: `GH_TF_TOKEN` writes this repo only, `GH_READ_TOKEN` reads the project repos only.
+
+## CI/CD
+
+| Workflow | When | What |
+|---|---|---|
+| `ci.yml` | PR | ruff, mypy, sqlfluff, pytest, build the site (uploaded as a preview), build the image and run the DAG in it |
+| `infra.yml` | PR touching `infra/` | fmt, validate, tflint, plan posted as a PR comment |
+| `deploy.yml` | merge to `main`, nightly, manual | OpenTofu apply (refresh only at night), then the DAG in the image, deploy to Pages, image to GHCR |
+| `tokens.yml` | weekly | Opens an issue 30 days before a token expires |
 
 ## Run it
 
 Needs [uv](https://docs.astral.sh/uv/). Docker and OpenTofu are optional.
 
 ```sh
-make build    # the pipeline without Airflow, about 3 seconds
+make build    # the pipeline without Airflow, a few seconds
 make serve    # http://localhost:8000
 make check    # ruff, mypy, sqlfluff, pytest
 make dag      # build the image and run the Airflow DAG in it
 make up       # Airflow UI on http://localhost:8080
-make tf-plan  # what the next merge would apply (needs the state passphrase)
+make tf-plan  # what the next merge would apply (state passphrase from the macOS Keychain)
 ```
 
-`make build` picks up a GitHub token from `gh auth token` for the contribution calendar. Without one, the heatmap is skipped and everything else still builds.
-
-## Stack
-
-Airflow 3 · dbt-core + dbt-duckdb · DuckDB · Python, Jinja · OpenTofu (GitHub provider) · Docker · GitHub Actions · uv, ruff, mypy, pytest, sqlfluff
-
-## Elsewhere
-
-[LinkedIn](https://www.linkedin.com/in/ismael-rodriguez-marquez/) · [Sol y Cerveza](https://isroma.github.io/sol-y-cerveza/) · [CV (PDF)](data/cv.pdf)
+`make build` uses `gh auth token` for the contribution calendar. Without it the heatmap is skipped and the rest still builds.

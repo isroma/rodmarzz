@@ -1,0 +1,43 @@
+name: tokens
+
+# Weekly: read each fine-grained token's expiry from GitHub's response header and open an issue
+# 30 days before one expires, so the nightly build doesn't just start failing.
+on:
+  schedule:
+    - cron: "0 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  expiry:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check token expiry
+        env:
+          GH_TF_TOKEN: ${{ secrets.GH_TF_TOKEN }}
+          GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          WARN_DAYS: "30"
+        run: |
+          status=0
+          for name in GH_TF_TOKEN GH_READ_TOKEN; do
+            token="${!name}"
+            if [ -z "$token" ]; then echo "::error::$name is not set"; status=1; continue; fi
+            headers=$(curl -sS -o /dev/null -D - -H "Authorization: Bearer $token" https://api.github.com/rate_limit)
+            code=$(printf '%s' "$headers" | head -1 | awk '{print $2}')
+            if [ "$code" != "200" ]; then echo "::error::$name is rejected by GitHub (HTTP $code)"; status=1; continue; fi
+            expires=$(printf '%s' "$headers" | grep -i '^github-authentication-token-expiration:' | cut -d' ' -f2- | tr -d '\r')
+            if [ -z "$expires" ]; then echo "$name: no expiry"; continue; fi
+            days=$(( ($(date -d "$expires" +%s) - $(date +%s)) / 86400 ))
+            echo "$name expires $expires ($days days)"
+            if [ "$days" -le "$WARN_DAYS" ]; then
+              title="Rotate $name (expires in $days days)"
+              open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "Rotate $name in:title" --json number --jq length)
+              if [ "$open" = "0" ]; then
+                gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$name expires on $expires. Regenerate it on github.com/settings/personal-access-tokens with the same repositories and permissions, then run: pbpaste | gh secret set $name --repo $GITHUB_REPOSITORY"
+              fi
+            fi
+          done
+          exit $status
