@@ -52,7 +52,7 @@
       <div class="chips">{% for s in skills if s.is_current %}<span title="{{ s.years_used }} years">{{ s.tech }}</span>{% endfor %}</div>
       <p class="small">Earlier: {% for s in skills if not s.is_current %}{{ s.tech }}{{ ", " if not loop.last }}{% endfor %}.</p>
       {%- if activity %}
-      <p class="small">The floor of this factory is my GitHub contribution history, one tile per month since my first role, ingested every night.</p>
+      <p class="small">The floor of this factory is my GitHub contribution history, one tile per week for the last year, ingested every night.</p>
       {%- endif %}
       <p class="aside">Retries: 3. Coffees: also 3.</p>
     </article>
