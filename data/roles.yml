@@ -1,0 +1,40 @@
+# Dates are months (yyyy-mm). ended_on is null for the current role.
+- role_id: telefonica_intern
+  company_id: telefonica
+  title: Data Engineer Intern
+  started_on: 2021-01
+  ended_on: 2021-07
+  location: Madrid, Spain
+  summary: Personalisation products built on Movistar users' online navigation.
+- role_id: bluetab_de
+  company_id: bluetab
+  title: Data Engineer
+  started_on: 2021-07
+  ended_on: 2021-12
+  location: Madrid, Spain
+  summary: Data governance and metadata management for Banco Santander.
+- role_id: matica_de
+  company_id: matica
+  title: Data Engineer
+  started_on: 2021-12
+  ended_on: 2023-05
+  location: Madrid, Spain
+  summary: Built out PepsiCo's analytical platform across European business units.
+- role_id: pepsico_de
+  company_id: pepsico
+  title: Data Engineer
+  started_on: 2023-05
+  ended_on: 2026-04
+  location: Kraków, Poland
+  summary: Migrated the platform to Airflow, Snowflake and dbt, then took it to Canada.
+- role_id: pepsico_sde
+  company_id: pepsico
+  title: Senior Data Engineer
+  started_on: 2026-04
+  ended_on: null
+  location: Vitoria-Gasteiz, Spain
+  team_size_led: 3
+  summary: >-
+    I lead the team behind PepsiCo's international eCommerce data platform. Five regions,
+    a long list of retailers, and every one of them sends files in a format nobody else has
+    ever used. We make them agree with each other.

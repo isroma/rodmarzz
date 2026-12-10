@@ -1,0 +1,6 @@
+# role_id -> techs used in that role, straight from the CV
+telefonica_intern: [python, spark, hadoop, hive, postgresql, sqlite, mongodb, airflow, aws, jenkins, docker, git, sql]
+bluetab_de: [python, spark, mysql, sonarqube, jenkins, git, sql]
+matica_de: [python, spark, sql, databricks, adf, synapse, azure, git]
+pepsico_de: [python, spark, airflow, snowflake, sql, dbt, databricks, adf, synapse, azure, aws, docker, git, terraform]
+pepsico_sde: [python, airflow, snowflake, dbt, sql, terraform, docker, kubernetes, github actions, azure, logic apps, git]

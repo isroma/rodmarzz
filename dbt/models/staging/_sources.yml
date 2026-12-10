@@ -1,0 +1,23 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Loaded by pipeline/extract.py from data/ and the GitHub API. Full replace on every run.
+    schema: raw
+    tables:
+      - name: companies
+      - name: roles
+      - name: achievements
+      - name: technologies
+      - name: role_technologies
+      - name: projects
+      - name: principles
+      - name: education
+      - name: extras
+      - name: profile
+      - name: github_repos
+        description: Terraform outputs for the side-project repos (data/terraform/outputs.json).
+      - name: say_hi_labels
+        description: Issue labels created by Terraform for the Say Hi card.
+      - name: github_contributions
+        description: Daily contribution counts from the GitHub calendar. Can be empty without a token.

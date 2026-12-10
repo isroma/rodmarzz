@@ -1,0 +1,22 @@
+from typing import Any
+
+from pipeline import render
+
+
+def tables() -> dict[str, list[dict[str, Any]]]:
+    return {
+        "mart_activity": [{"intensity": 0}, {"intensity": 4}],
+        "mart_cv": [{"company_id": "pepsico"}],
+        "mart_skills": [{"tech": "dbt", "is_current": True}, {"tech": "hive", "is_current": False}],
+        "mart_projects": [{"project_id": "sol_y_cerveza"}],
+        "stg_say_hi_labels": [{"label": "hire-me"}],
+    }
+
+
+def test_engine_data_is_built_from_the_marts() -> None:
+    run = {"tests": {"passed": 40, "total": 41, "names": ["no_overlapping_roles"]}}
+    data = render.engine_data(tables(), run)
+    assert data["activity"] == [0, 4]
+    assert data["chips"]["ingest"] == ["dbt"]
+    assert data["chips"]["tests"][:2] == ["40/41 ✓", "no_overlapping_roles ✓"]
+    assert "sol_y_cerveza" in data["chips"]["marts"]

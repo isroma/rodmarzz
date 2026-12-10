@@ -1,0 +1,10 @@
+- {role_id: pepsico_sde, text: Launched a new APAC region end to end, from no pipeline to production reporting., tags: [launch]}
+- {role_id: pepsico_sde, text: Own the shared dbt package all five regional platforms build on., tags: [dbt, library]}
+- {role_id: pepsico_sde, text: dbt as a Docker image run as a Kubernetes pod by Airflow, promoted by GitHub Actions., tags: [platform]}
+- {role_id: pepsico_sde, text: Onboarding a new retailer is configuration now, not code., tags: [ingestion]}
+- {role_id: pepsico_sde, text: Missing-date and completeness tests across every staging layer., tags: [data quality]}
+- {role_id: pepsico_de, text: Moved off ADF, Databricks and Synapse to Airflow, Snowflake and dbt., tags: [migration]}
+- {role_id: pepsico_de, text: Led three engineers to take the platform to Canada., tags: [launch, lead]}
+- {role_id: matica_de, text: Established the analytical platform across European business units., tags: [platform]}
+- {role_id: bluetab_de, text: Metadata management, BI and QA for the biggest Spanish bank., tags: [governance]}
+- {role_id: telefonica_intern, text: Personalisation, ads attribution and online-offline behaviour products., tags: [product]}

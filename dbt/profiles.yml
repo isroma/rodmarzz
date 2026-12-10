@@ -1,0 +1,7 @@
+rodmarzz:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('RODMARZZ_WAREHOUSE') }}"
+      threads: 4

@@ -1,0 +1,75 @@
+name: deploy
+
+# Merge to main, every night, or by hand: build the image, run the DAG in it, publish the site and the image.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+      - name: airflow dags test build_site
+        run: |
+          mkdir -p dist
+          docker run --rm -e GH_READ_TOKEN -e GITHUB_SHA -e GITHUB_RUN_ID -e GITHUB_SERVER_URL -e GITHUB_REPOSITORY \
+            "$IMAGE:${{ github.sha }}" run-dag --tar | tar -xf - -C dist
+          test -s dist/index.html
+          python3 -c "import json,sys; t=json.load(open('dist/data/run.json'))['tests']; print(t['passed'], '/', t['total'], 'tests passed'); sys.exit(t['failed'] > 0)"
+        env:
+          GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN || github.token }}
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/
+      - name: Push the image to GHCR
+        if: github.event_name != 'schedule'
+        run: |
+          docker tag "$IMAGE:${{ github.sha }}" "$IMAGE:latest"
+          docker push "$IMAGE:${{ github.sha }}"
+          docker push "$IMAGE:latest"
+
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

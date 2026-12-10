@@ -1,0 +1,6 @@
+# The How I Work card, written as tests
+- {test_name: simplest_thing_first, description: the boring solution until it isn't}
+- {test_name: idempotent, description: "rerun me, same answer"}
+- {test_name: trace_to_the_bytes, description: "file → raw → mart before blaming anyone"}
+- {test_name: review_as_much_as_i_merge, description: code review is half the job}
+- {test_name: accepted_values, description: "answer in ['it depends']"}

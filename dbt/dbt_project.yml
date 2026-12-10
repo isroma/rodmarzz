@@ -1,0 +1,24 @@
+name: rodmarzz
+version: "1.0.0"
+config-version: 2
+profile: rodmarzz
+
+model-paths: [models]
+macro-paths: [macros]
+test-paths: [tests]
+packages-install-path: ../build/dbt/packages
+
+models:
+  rodmarzz:
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: marts
+
+vars:
+  # timeline_has_no_gaps warns above this many months between two roles
+  max_gap_months: 2
+  # summaries on the Projects card stay one line
+  max_summary_length: 90

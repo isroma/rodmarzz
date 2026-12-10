@@ -1,0 +1,10 @@
+.git
+.venv
+build
+dist
+infra
+tests
+**/__pycache__
+**/.terraform
+*.tfstate*
+.env*
