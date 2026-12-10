@@ -41,7 +41,7 @@ unit_tests:
         - {tech: dbt, years_used: 3.5, first_used_on: 2020-01-01, is_current: true, roles_used_in: 2, sort_order: 1}
         - {tech: python, years_used: 2.0, first_used_on: 2020-01-01, is_current: false, roles_used_in: 1, sort_order: 2}
 
-  - name: heatmap_is_52_zero_filled_weeks_in_quartiles
+  - name: heatmap_is_52_zero_filled_sunday_weeks_in_quartiles
     model: mart_activity
     overrides:
       vars: {as_of: "2026-12-10"}
@@ -51,23 +51,23 @@ unit_tests:
           - {contribution_date: 2025-12-01, contribution_count: 100} # before the window, ignored
           - {contribution_date: 2025-12-16, contribution_count: 1}
           - {contribution_date: 2026-03-10, contribution_count: 3}
+          - {contribution_date: 2026-05-31, contribution_count: 1} # a Sunday: same week as the Wednesday
           - {contribution_date: 2026-06-03, contribution_count: 1}
-          - {contribution_date: 2026-06-04, contribution_count: 1}
           - {contribution_date: 2026-12-08, contribution_count: 4}
     expect:
       format: sql
       rows: |
         with weeks as (
-            select cast(unnest(generate_series(date '2025-12-15', date '2026-12-07', interval 1 week)) as date)
+            select cast(unnest(generate_series(date '2025-12-14', date '2026-12-06', interval 1 week)) as date)
                 as week_start
         ),
 
         expected (week_start, contributions, intensity) as (
             values
-                (date '2025-12-15', 1, 1),
-                (date '2026-06-01', 2, 2),
-                (date '2026-03-09', 3, 3),
-                (date '2026-12-07', 4, 4)
+                (date '2025-12-14', 1, 1),
+                (date '2026-05-31', 2, 2),
+                (date '2026-03-08', 3, 3),
+                (date '2026-12-06', 4, 4)
         )
 
         select

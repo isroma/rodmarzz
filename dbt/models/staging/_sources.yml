@@ -20,4 +20,4 @@ sources:
       - name: say_hi_labels
         description: Issue labels created by Terraform for the Say Hi card.
       - name: github_contributions
-        description: Daily contribution counts from the GitHub calendar. Can be empty without a token.
+        description: Daily counts from the public GitHub contribution calendar (private work as counts). Empty with RODMARZZ_OFFLINE.
