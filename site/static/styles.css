@@ -117,6 +117,33 @@
   .js .scan { animation: flash var(--period) linear var(--phase) infinite; }
   .js .flag { transform-box: fill-box; transform-origin: 0 50%; animation: wave 2.4s ease-in-out infinite; }
   .js.paused .packet, .js.paused [data-anim] { animation-play-state: paused; }
+  .js.halted .packet, .js.halted [data-anim] { animation-play-state: paused; }
+  .js .packet.pile-row { animation: none; transform-box: fill-box; transform-origin: center; transition: transform 260ms cubic-bezier(.5,0,1,1), opacity 220ms; }
+  .pile-slab .seam { fill: none; stroke: var(--edge); stroke-width: .5; opacity: .6; }
+  /* The crash takes the hero's place, in the hero's style: the headline slams in with a glitch */
+  .oom { position: fixed; top: 6vh; z-index: 5; }
+  .oom[hidden] { display: none; }
+  .oom .eyebrow { animation: oom-fade 400ms var(--ease) 700ms both; }
+  .oom .eyebrow b { color: var(--accent); }
+  .oom h1 { font-size: clamp(40px, min(6vw, 11vh), 104px); max-width: none; animation: oom-slam 700ms cubic-bezier(.2,1.4,.4,1) both, oom-glitch 900ms steps(1) 100ms both; }
+  .oom p { animation: oom-fade 400ms var(--ease) 900ms both; }
+  .oom [data-final] { margin-top: 10px; font-size: 14px; color: var(--soft); }
+  .oom .retry { margin-top: 18px; padding: 4px 14px; border: 1px solid var(--accent); border-radius: 999px; background: none; color: var(--accent);
+                font: 13px var(--mono); cursor: pointer; transition: background var(--fast); animation: oom-fade 400ms var(--ease) 1100ms both; }
+  .oom .retry:hover { background: var(--accent-tint); }
+  .oom .retry:focus-visible { outline: none; background: var(--accent-tint); }
+  .halted .hero:not(.oom), .halted .card { visibility: hidden !important; }
+  @keyframes oom-fade { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes oom-slam { 0% { opacity: 0; transform: scale(2.4); filter: blur(10px); } 60% { opacity: 1; filter: blur(0); } 100% { transform: scale(1); } }
+  @keyframes oom-glitch {
+    0% { text-shadow: 4px 0 var(--accent), -4px 0 var(--soft); } 15% { text-shadow: -3px 2px var(--accent), 3px -2px var(--soft); }
+    30% { text-shadow: 2px -1px var(--accent), -2px 1px var(--soft); } 45% { text-shadow: none; }
+    60% { text-shadow: -2px 0 var(--accent), 2px 0 var(--soft); } 70%, 100% { text-shadow: none; } }
+  /* The tower trembles until the headline settles; the whole scene jolts once on impact */
+  .shaking { animation: tremble 180ms linear 8; } /* about as long as the headline takes to settle */
+  @keyframes tremble { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(1.2px, -.6px); } 50% { transform: translate(-1px, .5px); } 75% { transform: translate(.6px, .8px); } }
+  #engine.jolt { animation: jolt 600ms cubic-bezier(.3,0,.3,1); }
+  @keyframes jolt { 10% { transform: translate(-8px, 4px); } 25% { transform: translate(7px, -5px); } 40% { transform: translate(-5px, 3px); } 60% { transform: translate(3px, -2px); } 80% { transform: translate(-1px, 1px); } }
 
   @media (prefers-reduced-motion: reduce) {
     .js .packet, .js [data-anim] { animation: none; }

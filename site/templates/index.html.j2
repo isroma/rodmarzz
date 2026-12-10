@@ -108,6 +108,13 @@
   </div>
 </div>
 
+<section class="hero oom" id="oom" role="alertdialog" aria-labelledby="oom-title" hidden>
+  <p class="eyebrow"><b>137</b> · serve · oomkilled</p>
+  <h1 id="oom-title">Out of <em>memory</em>.</h1>
+  <p>Someone ran <span class="mono">select *</span> without a limit and loaded it into pandas.</p>
+  <p data-final hidden>Three strikes. Marked as failed, paging on-call. It's me, I'm on-call.</p>
+  <button type="button" class="retry" data-attempt>retry (1 of 3) ↻</button>
+</section>
 <script type="application/json" id="engine-data">{{ engine_data | tojson }}</script>
 <script src="engine.js?v={{ run.commit[:7] }}" defer></script>
 </body>
