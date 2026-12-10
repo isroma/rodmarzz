@@ -5,7 +5,7 @@ with roles as (
         c.company_name,
         c.short_name,
         c.client_name,
-        coalesce(r.ended_on, date_trunc('month', current_date)) as effective_end
+        coalesce(r.ended_on, date_trunc('month', {{ as_of() }})) as effective_end
     from {{ ref('stg_roles') }} as r
     inner join {{ ref('stg_companies') }} as c using (company_id)
 )

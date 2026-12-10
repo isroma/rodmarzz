@@ -72,7 +72,7 @@
         <li><span>✓ PASS</span><div>{{ p.test_name }} <i>{{ p.description }}</i></div></li>
         {%- endfor %}
       </ul>
-      <p class="small mono">This page's own build ran {{ run.tests.total }} dbt tests: {{ run.tests.passed }} passed{% if run.tests.warned %}, {{ run.tests.warned }} warned{% endif %}.</p>
+      <p class="small mono">This page's own build ran {{ run.tests.total }} dbt tests: {{ run.tests.passed }} passed{% if run.tests.warned %}, {{ run.tests.warned }} warned{% endif %}, plus {{ run.tests.unit_tests }} unit tests on the mart logic. <a href="docs/">Lineage and docs ↗</a></p>
     </article>
 
     <article class="card" data-stage="5">

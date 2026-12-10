@@ -61,7 +61,7 @@ def context(t: Tables, run: dict[str, Any]) -> dict[str, Any]:
 
 
 def run() -> None:
-    """Render index.html and copy the static assets and the CV next to it."""
+    """Render index.html and copy the static assets, the CV and the dbt docs next to it."""
     tables, run_info = load_tables()
     env = Environment(
         loader=FileSystemLoader(config.SITE / "templates"),
@@ -74,5 +74,8 @@ def run() -> None:
     for f in (config.SITE / "static").iterdir():
         shutil.copy2(f, config.DIST / f.name)
     shutil.copy2(config.DATA / "cv.pdf", config.DIST / "cv.pdf")
+    docs = config.DIST / "docs"
+    docs.mkdir(exist_ok=True)
+    shutil.copy2(config.BUILD / "dbt" / "docs" / "static_index.html", docs / "index.html")
     (config.DIST / ".nojekyll").touch()
     log.info("Rendered %s", config.DIST / "index.html")

@@ -14,8 +14,7 @@ from pipeline import config
 
 log = logging.getLogger(__name__)
 
-MARTS = ["mart_profile", "mart_cv", "mart_timeline", "mart_skills", "mart_projects", "mart_activity"]
-EXTRA = ["stg_principles", "stg_education", "stg_extras", "stg_say_hi_labels", "stg_achievements"]
+EXPOSURE = "exposure.rodmarzz.website"
 
 
 def _json_default(value: object) -> str:
@@ -30,11 +29,18 @@ def query(con: duckdb.DuckDBPyConnection, sql: str) -> list[dict[str, Any]]:
     return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
 
 
+def exposed_models(manifest: Path) -> dict[str, str]:
+    """The models the website exposure depends on, as {name: schema}. dbt/models/exposures.yml is the list."""
+    doc = json.loads(manifest.read_text(encoding="utf-8"))
+    nodes = [doc["nodes"][n] for n in doc["exposures"][EXPOSURE]["depends_on"]["nodes"]]
+    return {n["name"]: n["schema"] for n in nodes}
+
+
 def read_tables() -> dict[str, list[dict[str, Any]]]:
     """Every table the page is rendered from, keyed by model name."""
+    models = exposed_models(config.BUILD / "dbt" / "target" / "manifest.json")
     with duckdb.connect(str(config.WAREHOUSE)) as con:
-        tables = {m: query(con, f"select * from marts.{m}") for m in MARTS}
-        tables |= {m: query(con, f"select * from staging.{m}") for m in EXTRA}
+        tables = {m: query(con, f"select * from {schema}.{m}") for m, schema in models.items()}
     for rows in tables.values():
         if rows and "sort_order" in rows[0]:
             rows.sort(key=lambda r: r["sort_order"])
@@ -45,6 +51,7 @@ def test_summary(run_results: Path) -> dict[str, Any]:
     """Count dbt test outcomes from run_results.json."""
     results = json.loads(run_results.read_text(encoding="utf-8"))["results"]
     tests = [r for r in results if r["unique_id"].startswith("test.")]
+    unit_tests = [r for r in results if r["unique_id"].startswith("unit_test.")]
     by_status: dict[str, int] = {}
     for t in tests:
         by_status[t["status"]] = by_status.get(t["status"], 0) + 1
@@ -55,6 +62,7 @@ def test_summary(run_results: Path) -> dict[str, Any]:
         "warned": by_status.get("warn", 0),
         "failed": by_status.get("fail", 0) + by_status.get("error", 0),
         "names": sorted(t["unique_id"].split(".")[2] for t in tests),
+        "unit_tests": len(unit_tests),
         "models": len(models),
         "dbt_seconds": round(sum(r["execution_time"] for r in results), 2),
     }
@@ -89,7 +97,7 @@ def run_info(tables: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
         "finished_at": finished.isoformat(timespec="seconds"),
         "duration_seconds": round((finished - started).total_seconds(), 1),
         "raw_rows": extract["rows"],
-        "mart_rows": {m: len(tables[m]) for m in MARTS},
+        "mart_rows": {m: len(rows) for m, rows in tables.items() if m.startswith("mart_")},
         "tests": test_summary(config.BUILD / "dbt" / "target" / "run_results.json"),
     }
 

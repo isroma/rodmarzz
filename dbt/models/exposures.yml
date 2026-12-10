@@ -1,0 +1,25 @@
+version: 2
+
+exposures:
+  - name: website
+    label: isroma.github.io/rodmarzz
+    type: application
+    maturity: high
+    url: https://isroma.github.io/rodmarzz/
+    description: >
+      The landing page. pipeline/export.py exports exactly these models to JSON and the page is rendered
+      from them, so a model that isn't listed here can't reach the page.
+    owner:
+      name: Ismael Rodríguez Márquez
+    depends_on:
+      - ref('mart_profile')
+      - ref('mart_cv')
+      - ref('mart_timeline')
+      - ref('mart_skills')
+      - ref('mart_projects')
+      - ref('mart_activity')
+      - ref('stg_principles')
+      - ref('stg_education')
+      - ref('stg_extras')
+      - ref('stg_say_hi_labels')
+      - ref('stg_achievements')
