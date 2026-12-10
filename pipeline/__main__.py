@@ -1,11 +1,11 @@
-"""python -m pipeline [extract|transform|export|render|build|terraform-outputs]"""
+"""python -m pipeline [extract|transform|export|render|build]"""
 
 import argparse
 import logging
 from collections.abc import Callable
 from typing import Any
 
-from pipeline import export, extract, render, terraform_outputs, transform
+from pipeline import export, extract, render, transform
 
 STEPS: dict[str, Callable[[], Any]] = {
     "extract": extract.run,
@@ -17,12 +17,10 @@ STEPS: dict[str, Callable[[], Any]] = {
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="pipeline", description=__doc__)
-    parser.add_argument("step", choices=[*STEPS, "build", "terraform-outputs"])
+    parser.add_argument("step", choices=[*STEPS, "build"])
     step = parser.parse_args().step
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
-    if step == "terraform-outputs":
-        terraform_outputs.run()
-    elif step == "build":
+    if step == "build":
         for fn in STEPS.values():
             fn()
     else:

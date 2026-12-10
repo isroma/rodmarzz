@@ -2,7 +2,7 @@
 # Terraform (data/terraform/outputs.json), keyed by `repo`. Summaries stay one line.
 - {project_id: sol_y_cerveza, name: Sol y Cerveza, repo: sol-y-cerveza, status: live, sort_order: 1, stack: [python, typescript, cloudflare],
    summary: "Which terraces in Badajoz are in the sun right now, and what a caña costs."}
-- {project_id: rodmarzz, name: This page, repo: rodmarzz, status: live, sort_order: 2, stack: [airflow, dbt, duckdb, terraform, docker],
+- {project_id: rodmarzz, name: This page, repo: rodmarzz, status: live, sort_order: 2, stack: [airflow, dbt, duckdb, opentofu, docker],
    summary: "Airflow, dbt and DuckDB, built nightly. The engine above is the pipeline that drew it."}
 - {project_id: badajoz_surfers, name: Badajoz Surfers, repo: badajoz-surfers, status: in progress, sort_order: 3, stack: [unity],
    summary: "An endless runner through Badajoz. You skipped the bill and the waiter is after you."}

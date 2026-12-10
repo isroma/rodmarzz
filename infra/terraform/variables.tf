@@ -23,3 +23,20 @@ variable "say_hi_labels" {
     "just-saying-hi"      = { color = "8a94a6", description = "No agenda, just hello" }
   }
 }
+
+variable "read_token" {
+  description = "Read-only token for the side-project repos (TF_VAR_read_token). CI secret GH_READ_TOKEN."
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = length(var.read_token) > 0
+    error_message = "Set TF_VAR_read_token, or the read provider would fall back to the write token."
+  }
+}
+
+variable "state_passphrase" {
+  description = "Encrypts the state and plans (TF_VAR_state_passphrase). CI secret TF_STATE_PASSPHRASE; macOS Keychain locally."
+  type        = string
+  sensitive   = true
+}

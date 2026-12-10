@@ -100,7 +100,7 @@
         <a class="btn" href="{{ profile.github_url }}">GitHub ↗</a>
         <a class="btn" href="cv.pdf" download>CV (PDF)</a>
       </div>
-      <p class="small labels-intro">Or open an issue. The labels are provisioned by Terraform:</p>
+      <p class="small labels-intro">Or open an issue. The labels are provisioned by OpenTofu:</p>
       <div class="labels">
         {%- for l in labels %}<a href="{{ l.new_issue_url }}" title="{{ l.description }}"><i style="background:{{ l.color }}"></i>{{ l.label }}</a>{% endfor %}
       </div>

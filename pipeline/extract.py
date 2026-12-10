@@ -56,7 +56,7 @@ def read_seed(name: str, data_dir: Path = config.DATA) -> list[Row]:
 
 
 def read_terraform_outputs(data_dir: Path = config.DATA) -> dict[str, list[Row]]:
-    """Terraform outputs (written by `make tf-apply`) as raw tables."""
+    """OpenTofu outputs as raw tables. CI and `make tf-outputs` fetch them from the tfstate branch."""
     out = json.loads((data_dir / "terraform" / "outputs.json").read_text(encoding="utf-8"))
     labels = [{"label": k, **v, "issues_url": out["issues_url"]} for k, v in out["say_hi_labels"].items()]
     return {"github_repos": list(out["projects"].values()), "say_hi_labels": labels}
