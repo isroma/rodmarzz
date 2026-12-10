@@ -32,9 +32,9 @@ SEEDS = [
 ]
 
 CONTRIBUTIONS_QUERY = """
-query($login: String!) {
+query($login: String!, $from: DateTime!, $to: DateTime!) {
   user(login: $login) {
-    contributionsCollection {
+    contributionsCollection(from: $from, to: $to) {
       contributionCalendar { weeks { contributionDays { date contributionCount } } }
     }
   }
@@ -62,27 +62,32 @@ def read_terraform_outputs(data_dir: Path = config.DATA) -> dict[str, list[Row]]
     return {"github_repos": list(out["projects"].values()), "say_hi_labels": labels}
 
 
-def fetch_contributions(login: str, token: str | None) -> list[Row]:
-    """Daily contribution counts from GitHub's calendar. Counts only: no repo names, no org data."""
+def fetch_contributions(login: str, token: str | None, since_year: int) -> list[Row]:
+    """Daily contribution counts from GitHub's calendar, one year per request (the API's maximum span),
+    from `since_year` to today. Counts only: no repo names, no org data."""
     if not token:
         log.warning("No GitHub token: skipping the contribution calendar")
         return []
-    body = json.dumps({"query": CONTRIBUTIONS_QUERY, "variables": {"login": login}}).encode()
-    req = urllib.request.Request(
-        "https://api.github.com/graphql",
-        data=body,
-        headers={"Authorization": f"bearer {token}", "User-Agent": "rodmarzz-pipeline"},
-    )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        payload = json.load(resp)
-    if "errors" in payload:
-        raise RuntimeError(f"GitHub GraphQL error: {payload['errors']}")
-    weeks = payload["data"]["user"]["contributionsCollection"]["contributionCalendar"]["weeks"]
-    return [
-        {"contribution_date": d["date"], "contribution_count": d["contributionCount"]}
-        for w in weeks
-        for d in w["contributionDays"]
-    ]
+    rows: list[Row] = []
+    for year in range(since_year, datetime.now(UTC).year + 1):
+        variables = {"login": login, "from": f"{year}-01-01T00:00:00Z", "to": f"{year}-12-31T23:59:59Z"}
+        req = urllib.request.Request(
+            "https://api.github.com/graphql",
+            data=json.dumps({"query": CONTRIBUTIONS_QUERY, "variables": variables}).encode(),
+            headers={"Authorization": f"bearer {token}", "User-Agent": "rodmarzz-pipeline"},
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            payload = json.load(resp)
+        if "errors" in payload:
+            raise RuntimeError(f"GitHub GraphQL error: {payload['errors']}")
+        weeks = payload["data"]["user"]["contributionsCollection"]["contributionCalendar"]["weeks"]
+        rows += [
+            {"contribution_date": d["date"], "contribution_count": d["contributionCount"]}
+            for w in weeks
+            for d in w["contributionDays"]
+            if d["date"].startswith(str(year))  # calendars pad to whole weeks; keep each day once
+        ]
+    return rows
 
 
 def load_table(con: duckdb.DuckDBPyConnection, table: str, rows: list[Row], source: str) -> int:
@@ -125,7 +130,9 @@ def run(token: str | None = None) -> dict[str, int]:
         for table, rows in read_terraform_outputs().items():
             counts[table] = load_table(con, table, rows, "data/terraform/outputs.json")
         login = read_seed("profile")[0]["github_login"]
-        counts["github_contributions"] = load_contributions(con, fetch_contributions(login, token))
+        career_start = min(int(str(r["started_on"])[:4]) for r in read_seed("roles"))
+        days = fetch_contributions(login, token, career_start)
+        counts["github_contributions"] = load_contributions(con, days)
     (config.BUILD / "extract.json").write_text(
         json.dumps({"started_at": started_at.isoformat(), "rows": counts}, indent=2), encoding="utf-8"
     )

@@ -1,8 +1,9 @@
 # Side projects for the Projects Shipped card. Repo metadata (links, description, visibility) comes from
-# Terraform (data/terraform/outputs.json), keyed by `repo`. Summaries stay one line.
-- {project_id: sol_y_cerveza, name: Sol y Cerveza, repo: sol-y-cerveza, status: live, sort_order: 1, stack: [python, typescript, cloudflare],
-   summary: "Which terraces in Badajoz are in the sun right now, and what a caña costs."}
-- {project_id: rodmarzz, name: This page, repo: rodmarzz, status: live, sort_order: 2, stack: [airflow, dbt, duckdb, opentofu, docker],
+# OpenTofu (data/terraform/outputs.json), keyed by `repo`. Summaries stay one line.
+# link_homepage: false hides the "open" link (this site links to itself otherwise).
+- {project_id: rodmarzz, name: This page, repo: rodmarzz, status: live, sort_order: 1, link_homepage: false, stack: [airflow, dbt, duckdb, opentofu, docker],
    summary: "Airflow, dbt and DuckDB, built nightly. The engine above is the pipeline that drew it."}
+- {project_id: sol_y_cerveza, name: Sol y Cerveza, repo: sol-y-cerveza, status: live, sort_order: 2, stack: [python, typescript, cloudflare],
+   summary: "Which terraces in Badajoz are in the sun right now, and what a caña costs."}
 - {project_id: badajoz_surfers, name: Badajoz Surfers, repo: badajoz-surfers, status: in progress, sort_order: 3, stack: [unity],
    summary: "An endless runner through Badajoz. You skipped the bill and the waiter is after you."}

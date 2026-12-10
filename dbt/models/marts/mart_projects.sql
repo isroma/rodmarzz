@@ -7,7 +7,7 @@ select
     p.stack,
     r.visibility,
     r.repo_url,
-    r.homepage_url,
+    case when p.link_homepage then r.homepage_url end as homepage_url,
     p.sort_order
 from {{ ref('stg_projects') }} as p
 inner join {{ ref('stg_github_repos') }} as r using (repo)

@@ -42,8 +42,7 @@
       </table>
       <p class="aside">Three industries, same three questions: where's the data, why is it late, and who renamed the column.</p>
       <div class="links">
-        <a class="btn primary" href="cv.pdf" download>Download CV (PDF)</a>
-        <a class="btn" href="{{ profile.linkedin_url }}">LinkedIn ↗</a>
+        <a class="btn" href="cv.pdf" download>Download CV (PDF)</a>
       </div>
     </article>
 
@@ -53,7 +52,7 @@
       <div class="chips">{% for s in skills if s.is_current %}<span title="{{ s.years_used }} years">{{ s.tech }}</span>{% endfor %}</div>
       <p class="small">Earlier: {% for s in skills if not s.is_current %}{{ s.tech }}{{ ", " if not loop.last }}{% endfor %}.</p>
       {%- if activity %}
-      <p class="small">The floor of this factory is my GitHub contribution calendar, one tile per week for the last year, ingested every night.</p>
+      <p class="small">The floor of this factory is my GitHub contribution history, one tile per month since my first role, ingested every night.</p>
       {%- endif %}
       <p class="aside">Retries: 3. Coffees: also 3.</p>
     </article>
@@ -96,9 +95,8 @@
       <h2><span class="mono" style="font-size:.5em">select * from ismael</span><br>where <em>interested</em> = true</h2>
       <p>Data platforms, dbt, Airflow, side projects, or pipelines that don't page anyone at 3am. Happy to chat.</p>
       <div class="links">
-        <a class="btn primary" href="{{ profile.linkedin_url }}">LinkedIn ↗</a>
+        <a class="btn" href="{{ profile.linkedin_url }}">LinkedIn ↗</a>
         <a class="btn" href="{{ profile.github_url }}">GitHub ↗</a>
-        <a class="btn" href="cv.pdf" download>CV (PDF)</a>
       </div>
       <p class="small labels-intro">Or open an issue. The labels are provisioned by OpenTofu:</p>
       <div class="labels">
