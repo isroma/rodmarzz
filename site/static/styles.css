@@ -35,7 +35,7 @@
   .hero h1 { font: 400 clamp(28px, min(3.8vw, 7vh), 64px)/1 var(--serif); margin: 0 auto 16px; max-width: 18ch; letter-spacing: -.015em; }
   em { font-style: italic; color: var(--accent); }
   .hero .eyebrow { max-width: none; white-space: nowrap; }
-  @media (max-width: 620px) { .hero .eyebrow { white-space: normal; font-size: 11px; } }
+  @media (max-width: 620px) { .hero .eyebrow { white-space: normal; font-size: 10px; letter-spacing: .1em; } }
   .hero p { margin: 0 auto; max-width: 50ch; color: var(--muted); font-size: clamp(15px, 1.2vw, 18px); }
 
   /* Cards open in the upper half, on the side away from the active machine */
@@ -123,7 +123,7 @@
   }
   /* Portrait: pipeline across the middle, card on top */
   @media (max-aspect-ratio: 1/1) {
-    .card, .card.r, .card.l { left: 12px; right: 12px; width: auto; top: 12px; max-height: 44vh; padding: 18px 20px; }
+    .card, .card.r, .card.l { left: 12px; right: 12px; width: auto; top: 12px; max-height: 50vh; padding: 18px 20px; }
   }
 
   /* ---------- Rendered-from-data bits ---------- */
@@ -145,6 +145,10 @@
   .heat.h0 { fill: var(--plate-side); opacity: .5; }
   .heat.h1 { fill: var(--accent); opacity: .14; } .heat.h2 { fill: var(--accent); opacity: .3; }
   .heat.h3 { fill: var(--accent); opacity: .5; } .heat.h4 { fill: var(--accent); opacity: .65; }
+
+  /* Portrait engine: drawn at a smaller scale, so the SVG text is bigger in scene units (FS in engine.js) */
+  #engine.portrait .tag .t-name { font-size: 18px; } #engine.portrait .tag .t-sub { font-size: 13.5px; }
+  #engine.portrait .chip text { font-size: 12px; }
 
   /* Short screens: drop the jokes before the data */
   @media (max-height: 700px) { .card .aside { display: none; } .card { padding: 18px 22px; } }
