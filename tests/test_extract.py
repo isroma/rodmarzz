@@ -31,4 +31,4 @@ def test_private_repos_have_no_links(tmp_path: Path) -> None:
 
 
 def test_no_token_skips_the_calendar() -> None:
-    assert extract.fetch_contributions("someone", None, 2021) == []
+    assert extract.fetch_contributions("someone", None) == []

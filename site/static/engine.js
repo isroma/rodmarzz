@@ -62,8 +62,9 @@
     poly(scene, 'plate-side', [P(px0,py1,0), P(px1,py1,0), P(px1,py1,-TH), P(px0,py1,-TH)]);
     poly(scene, 'plate-side', [P(px1,py0,0), P(px1,py1,0), P(px1,py1,-TH), P(px1,py0,-TH)], { style: 'filter:brightness(.92)' });
     poly(scene, 'plate-top', [P(px0,py0,0), P(px1,py0,0), P(px1,py1,0), P(px0,py1,0)]);
-    // Factory floor: one tile per week of GitHub contributions, along the front edge of the plate
-    const weeks = DATA.activity, HY0 = 64, HY1 = 74;
+    // Factory floor: one tile per week of GitHub contributions, along the front edge of the plate,
+    // in front of every machine's footprint (the staging cylinder reaches y = 66) so nothing stands on it
+    const weeks = DATA.activity, HY0 = 68, HY1 = 76;
     if (weeks.length) {
       const floor = add('g', { 'aria-hidden': 'true' }, scene);
       const step = (px1 - px0 - 20) / weeks.length;
@@ -169,6 +170,7 @@
     // Landscape: above each machine. Portrait: alternating left and right, like a timeline.
     const FS = PORT ? 1.5 : 1; // portrait is drawn at a smaller scale, so its labels are bigger in scene units
     tagLayer = add('g', {});
+    const placed = [], hits = (a, b) => a.x < b.x + b.w + 8 && b.x < a.x + a.w + 8 && a.y < b.y + b.h + 6 && b.y < a.y + a.h + 6;
     M.forEach((mm, i) => {
       const [name, sub] = NAMES[mm.id];
       const w = Math.ceil(Math.max(name.length * 7.4, sub.length * 5.6) * FS / 4) * 4 + 20 * FS, h = 32 * FS;
@@ -181,6 +183,8 @@
       } else {
         const sx = mm.bb.x + mm.bb.width / 2, sy = mm.bb.y;
         x = sx - w / 2; y = sy - h - 16;
+        // Neighbouring tags must not overlap: lift this one above any it would collide with
+        for (const o of placed) if (hits({ x, y, w, h }, o)) y = Math.min(y, o.y - h - 8);
         l = [sx, y + h, sx, sy - 3];
       }
       const t = add('g', { class: 'tag', tabindex: 0, role: 'button', 'aria-label': `Open ${name}: ${sub}` }, tagLayer);
@@ -194,6 +198,7 @@
       mm.groups.forEach(g => g.addEventListener('click', go));
       mm.tag = t;
       mm.tagBox = [x, x + w];
+      placed.push({ x, y, w, h });
     });
 
     // Particles: data chips and loose rows that burst out of a machine as it explodes

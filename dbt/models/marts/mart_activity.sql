@@ -1,25 +1,25 @@
--- Contributions per month since my first role, every month present (zero when GitHub has nothing),
--- bucketed 0-4 for the heatmap on the factory floor. Buckets are quartiles of the non-zero months,
+-- Contributions per week for the last year, every week present (zero when GitHub has nothing),
+-- bucketed 0-4 for the heatmap on the factory floor. Buckets are quartiles of the non-zero weeks,
 -- so the shape shows and the totals don't.
 with days as (
     select * from {{ ref('stg_github_contributions') }}
 ),
 
-months as (
+weeks as (
     select cast(unnest(generate_series(
-        (select date_trunc('month', min(started_on)) from {{ ref('mart_timeline') }}),
-        date_trunc('month', current_date),
-        interval 1 month
-    )) as date) as month_start
+        date_trunc('week', current_date - interval 51 week),
+        date_trunc('week', current_date),
+        interval 1 week
+    )) as date) as week_start
 ),
 
-per_month as (
+per_week as (
     select
-        months.month_start,
+        weeks.week_start,
         coalesce(sum(days.contribution_count), 0) as contributions
-    from months
-    left join days on date_trunc('month', days.contribution_date) = months.month_start
-    group by months.month_start
+    from weeks
+    left join days on date_trunc('week', days.contribution_date) = weeks.week_start
+    group by weeks.week_start
 ),
 
 ranked as (
@@ -29,13 +29,13 @@ ranked as (
             when contributions > 0
                 then ntile(4) over (partition by contributions > 0 order by contributions)
         end as quartile
-    from per_month
+    from per_week
 )
 
 select
-    month_start,
+    week_start,
     contributions,
     coalesce(quartile, 0) as intensity,
-    row_number() over (order by month_start) as sort_order
+    row_number() over (order by week_start) as sort_order
 from ranked
 where (select count(*) from days) > 0
