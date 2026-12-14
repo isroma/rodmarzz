@@ -134,7 +134,20 @@
   }
   /* Portrait: pipeline across the middle, card on top */
   @media (max-aspect-ratio: 1/1) {
-    .card, .card.r, .card.l { left: 12px; right: 12px; width: auto; top: 12px; max-height: 50vh; padding: 18px 20px; }
+    /* The pipeline is a column on the left (its width is --col, set by the camera); the card takes the rest */
+    .card, .card.r, .card.l { left: var(--col, 40%); right: 10px; width: auto; top: 12px; max-height: calc(100vh - 24px); padding: 16px 14px; }
+    .card h2 { font-size: clamp(26px, 7.5vw, 34px); }
+    .hero h1 { font-size: clamp(26px, 7.5vw, 36px); margin-bottom: 10px; }
+    .hero p { font-size: 14px; }
+    .card .eyebrow { font-size: 10px; letter-spacing: .1em; }
+    /* Sources table: company and years on one line, the title under them */
+    .cv tr { display: grid; grid-template-columns: 1fr auto; border-top: 1px solid var(--rule); padding: 6px 0; }
+    .cv td { border-top: 0; padding: 0; }
+    .cv td:first-child { min-width: 0; }
+    .cv td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+    .cv td:last-child { grid-column: 2; grid-row: 1; }
+    .card .stackgrid { grid-template-columns: 1fr; gap: 2px; }
+    .card .stackgrid dd { margin-bottom: 6px; }
   }
 
   /* ---------- Rendered-from-data bits ---------- */
