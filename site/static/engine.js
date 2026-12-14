@@ -7,10 +7,10 @@
   const isPortrait = () => innerWidth < innerHeight;
 
   // Oblique projections. Landscape: model x runs almost horizontally, y recedes down-left, z is up.
-  // Portrait: the same model with x turned steeply down the screen, so the pipeline reads top to bottom.
+  // Portrait: the same model with x pointing straight down the screen, so the pipeline is a vertical column.
   // Both keep the top, +x and +y faces towards the viewer, so the drawing code is shared.
   // Portrait also squashes heights (ZS) so tall machines don't cover the next one down the belt.
-  const PROJ = { land: { PX: [1, .16], PY: [-.62, .38], ZS: 1 }, port: { PX: [.36, .78], PY: [-.8, .28], ZS: .72 } };
+  const PROJ = { land: { PX: [1, .16], PY: [-.62, .38], ZS: 1 }, port: { PX: [0, .82], PY: [-.78, .3], ZS: .6 } };
   let PORT, PX, PY, ZS, T0, FRONT;
   const P = (x, y, z) => [x * PX[0] + y * PY[0], x * PX[1] + y * PY[1] - z * ZS];
   const pts = a => a.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' L');
@@ -52,7 +52,7 @@
     ({ PX, PY, ZS } = PROJ[PORT ? 'port' : 'land']);
     T0 = Math.atan2(PY[0], PX[0]);
     FRONT = (() => { const t = T0 + Math.PI / 2; return (Math.cos(t) * PX[1] + Math.sin(t) * PY[1]) > 0 ? T0 : T0 + Math.PI; })();
-    LIFT = PORT ? .62 : 1; // exploded parts rise less in portrait, where "up" is the previous machine
+    LIFT = PORT ? .35 : 1; // exploded parts rise less in portrait, where "up" is the previous machine
     svg.textContent = '';
     svg.classList.toggle('portrait', PORT);
     const defs = add('defs', {});
@@ -275,7 +275,7 @@
   // ---------- Camera: frames the whole pipeline, centred together with the headline ----------
   const N = 7;
   const hero = document.getElementById('hero');
-  let base, cardFrac = [];
+  let base, baseB;
   function computeCam() {
     const W = innerWidth, H = innerHeight, B = sceneBB;
     const tagBB = tagLayer.getBBox(), tagTop = Math.min(tagBB.y, B.y), sceneBottom = B.y + B.height, Hs = sceneBottom - tagTop;
@@ -290,10 +290,17 @@
       s = (tagTopPx - 8) / MAXLIFT;
     }
     hero.style.top = top + 'px';
-    // Portrait: where each machine should sit on screen, as a fraction of the height, given its card's height
-    cardFrac = cards.map(c => Math.min(.8, ((c.offsetTop + c.offsetHeight) / H + 1) / 2 + .04));
     const vw = W / s, vh = H / s;
     base = [left + width / 2 - vw / 2, tagTop - tagTopPx / s, vw, vh];
+    // Portrait, once scrolled: the pipeline (no tags) fills the height in a column on the left, cards to its right
+    if (PORT) {
+      // Headroom at the top so the first machine's exploded parts stay on screen
+      const pad = 12, mB = H * .04;
+      let sB = Math.min((H - 2 * mB) / (B.height + MAXLIFT), (W * .36 - 2 * pad) / B.width);
+      document.documentElement.style.setProperty('--col', Math.round(B.width * sB + 2 * pad) + 'px');
+      const topPx = Math.max(mB + MAXLIFT * sB, (H - B.height * sB) / 2);
+      baseB = [B.x - pad / sB, B.y - topPx / sB, W / sB, H / sB];
+    }
   }
 
   const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -310,21 +317,11 @@
     const [bx, by, bw, bh] = base;
     const fx = wsum ? wx / wsum : bx + bw / 2, fy = wsum ? wy / wsum : by + bh / 2;
     let vx, vy, vw, vh;
+    const kB = PORT ? sstep(.05, .6, p) : 0;
     if (PORT) {
-      // Portrait: zoom in and bring the active machine into the lower part of the screen, under the card
-      // in the space left between the bottom of its card and the bottom of the screen
-      const z = 1 - .22 * eMax;
-      vw = bw * z; vh = bh * z;
-      vx = bx + bw / 2 + (fx - (bx + bw / 2)) * .5 * eMax - vw / 2;
-      // ...without cutting off the active machine or its tag at the screen edges
-      const act = M[es.indexOf(eMax)], pad = 8;
-      if (act && eMax > .01) {
-        const lo = Math.min(act.bb.x, act.tagBox[0]) - pad, hi = Math.max(act.bb.x + act.bb.width, act.tagBox[1]) + pad;
-        vx = Math.min(Math.max(vx, hi - vw), lo);
-      }
-      let frac = 0;
-      M.forEach((mm, i) => { frac += es[i] * (wsum ? 1 / wsum : 0) * cardFrac[i]; });
-      vy = by + bh * (1 - z) * .5 + ((fy - frac * vh) - (by + bh * (1 - z) * .5)) * eMax;
+      // Portrait: from centred under the header (base) to the left column (baseB) as the header goes away
+      const [qx, qy, qw, qh] = baseB;
+      vx = bx + (qx - bx) * kB; vy = by + (qy - by) * kB; vw = bw + (qw - bw) * kB; vh = bh + (qh - bh) * kB;
     } else {
       // Landscape: small drift and zoom toward the active machine; the whole pipeline stays in frame
       const z = 1 - .03 * eMax, cx = bx + bw / 2 + (fx - (bx + bw / 2)) * .04 * eMax;
@@ -338,12 +335,15 @@
       mm.groups.forEach(g => g.setAttribute('opacity', (1 - .6 * Math.max(0, eMax - e)).toFixed(3)));
       mm.parts.forEach(q => q.g.setAttribute('transform', q.lift || q.dx ? `translate(${(q.dx * ee).toFixed(2)},${(-q.lift * ee).toFixed(2)})` : ''));
       mm.tag.setAttribute('transform', `translate(0,${(-mm.maxLift * ee).toFixed(2)})`);
-      mm.tag.setAttribute('opacity', (1 - .88 * Math.max(0, eMax - e)).toFixed(3));
+      // Portrait column: tags would sit on the card, so they fade out with the header
+      mm.tag.setAttribute('opacity', ((1 - .88 * Math.max(0, eMax - e)) * (1 - kB)).toFixed(3));
+      mm.tag.style.pointerEvents = kB > .5 ? 'none' : '';
       const on = e > .5;
       mm.groups.forEach(g => g.classList.toggle('is-active', on)); mm.tag.classList.toggle('is-active', on);
-      (mm.links || []).forEach(a => { a.style.pointerEvents = on && !reduce ? 'auto' : 'none'; });
+      (mm.links || []).forEach(a => { a.style.pointerEvents = on && !reduce && !PORT ? 'auto' : 'none'; });
       if (!reduce) {
-        mm.pg.setAttribute('opacity', ee.toFixed(3));
+        // No room for flying chips beside the portrait column (the card has the same links as pills)
+        mm.pg.setAttribute('opacity', PORT ? 0 : ee.toFixed(3));
         mm.particles.forEach(q => q.el.setAttribute('transform', `translate(${(q.ox + q.dx * ee).toFixed(2)},${(q.oy + q.dy * ee - d * 30).toFixed(2)}) rotate(${(q.rot * ee).toFixed(1)}) scale(${(.4 + .6 * ee).toFixed(3)})`));
       }
       const c = cards[i];
