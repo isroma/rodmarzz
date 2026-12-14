@@ -5,6 +5,10 @@
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.getElementById('engine');
   const isPortrait = () => innerWidth < innerHeight;
+  // One stage = 100svh, which stays put while a phone's browser toolbar slides in and out (innerHeight doesn't)
+  const vhProbe = document.body.appendChild(Object.assign(document.createElement('div'), { ariaHidden: 'true' }));
+  vhProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none';
+  const VH = () => vhProbe.offsetHeight || innerHeight;
 
   // Oblique projection: model x runs almost horizontally, y recedes down-left, z is up.
   // Portrait keeps the same projection per machine but stacks the machines down the screen: each machine
@@ -62,6 +66,7 @@
     poly(parent, 'face-top', ring(cx, cy, r, z + h, 0, Math.PI * 2, 48));
   }
   const Y0 = 22, Y1 = 38, YC = 30, XEND = 650;
+  const unwarped = f => { const s = SL; SL = null; f(); SL = s; };
   const mouth = (parent, x) => poly(parent, 'mouth', [P(x,Y0,0), P(x,Y1,0), P(x,Y1,15), P(x,Y0,15)]);
 
   const NAMES = { sources: ['Sources', 'cv · experience'], ingest: ['Ingest', 'stack'], staging: ['Staging', 'right now'], tests: ['Tests', 'click ×2'], marts: ['Marts', 'projects shipped'], serve: ['Serve', 'say hi'] };
@@ -115,7 +120,7 @@
       for (let i = 0; i < n; i++) {
         const p = add('g', { class: 'packet ' + kind }, g);
         const s = kind === 'raw' ? [[7,5,2],[6,6,3],[8,4,2]][i % 3] : kind === 'clean' ? [5,5,9] : [5,5,7];
-        box(p, -s[0], -s[1], s[0], s[1], s[2], 0);
+        unwarped(() => box(p, -s[0], -s[1], s[0], s[1], s[2], 0));
         const t = i / n;
         p.setAttribute('transform', `translate(${ax + (bx - ax) * t},${ay + (by - ay) * t})`);
         p.style.cssText = `--x0:${ax}px;--y0:${ay}px;--x1:${bx}px;--y1:${by}px;--dur:${dur}s;--delay:${-dur * t}s`;
@@ -215,6 +220,22 @@
     sceneBB = scene.getBBox();
     MAXLIFT = Math.max(...M.map(mm => mm.maxLift));
 
+    // Portrait: packets drop down a short chute from each machine to the next
+    if (PORT) {
+      const chutes = add('g', { 'aria-hidden': 'true' }, scene), kinds = ['raw', 'landed', 'clean', 'clean', 'clean'];
+      M.slice(1).forEach((mm, k) => {
+        const a = M[k].bb, b = mm.bb, ax = a.x + a.width / 2, ay = a.y + a.height, bx = b.x + b.width / 2, by = b.y;
+        add('path', { class: 'belt-line', d: `M${ax},${ay} L${bx},${by}` }, chutes);
+        const dur = Math.max(1.2, (by - ay) / 24), n = 2;
+        for (let i = 0; i < n; i++) {
+          const p = add('g', { class: 'packet drop ' + kinds[k] }, chutes);
+          const sz = kinds[k] === 'raw' ? [6, 5, 2] : [5, 5, 6];
+          unwarped(() => box(p, -sz[0], -sz[1], sz[0], sz[1], sz[2], 0));
+          p.style.cssText = `--x0:${ax}px;--y0:${ay}px;--x1:${bx}px;--y1:${by}px;--dur:${dur}s;--delay:${-dur * i / n}s`;
+        }
+      });
+    }
+
     // Tags stay visible and clickable; the active one rides up with its exploded machine.
     // Landscape: above each machine. Portrait: alternating left and right, like a timeline.
     const FS = PORT ? 1.5 : 1; // portrait is drawn at a smaller scale, so its labels are bigger in scene units
@@ -291,7 +312,7 @@
       });
       for (let k = 0; k < (PORT ? 3 : 8); k++) {
         const c = add('g', { class: 'packet' }, g);
-        box(c, -4, -4, 4, 4, 7, 0);
+        unwarped(() => box(c, -4, -4, 4, 4, 7, 0));
         const ang = rnd() * Math.PI * 2;
         const ps = PORT ? .4 : 1;
         mm.particles.push({ el: c, ox, oy: oy + 30, dx: Math.cos(ang) * (40 + rnd() * 80) * ps, dy: (Math.sin(ang) * (30 + rnd() * 50) - 40) * ps, rot: (rnd() - .5) * 180 });
@@ -310,7 +331,7 @@
   const hero = document.getElementById('hero');
   let base, baseB;
   function computeCam() {
-    const W = innerWidth, H = innerHeight, B = sceneBB;
+    const W = innerWidth, H = VH(), B = sceneBB;
     const tagBB = tagLayer.getBBox(), tagTop = Math.min(tagBB.y, B.y), sceneBottom = B.y + B.height, Hs = sceneBottom - tagTop;
     const left = Math.min(B.x, tagBB.x), width = Math.max(B.x + B.width, tagBB.x + tagBB.width) - left;
     const hh = hero.offsetHeight, gap = Math.max(20, H * .04), margin = H * .05;
@@ -403,7 +424,7 @@
   const scrolly = document.getElementById('scrolly');
   let target = 0, cur = 0, raf = 0, jump = null;
   const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-  const readScroll = () => { target = Math.max(0, Math.min(N - 1, (scrollY - scrolly.offsetTop) / innerHeight)); };
+  const readScroll = () => { target = Math.max(0, Math.min(N - 1, (scrollY - scrolly.offsetTop) / VH())); };
   function tick(now) {
     if (jump) {
       const t = jump.dur ? Math.min(1, (now - jump.t0) / jump.dur) : 1, k = ease(t);
@@ -429,13 +450,13 @@
   const stackedMQ = matchMedia('(max-height: 340px)');
   const stackEl = i => { const c = cards.slice(Math.max(0, i - 1)).find(x => !x.classList.contains('egg')); return i && c ? c : document.getElementById('hero'); };
   // Stages are one window-height each, so a resize (or zoom) must re-scroll to stay on the same machine
-  let lastH = innerHeight;
+  let lastH = VH();
   addEventListener('resize', () => {
     if (isPortrait() !== PORT) build();
-    if (innerHeight !== lastH && !stackedMQ.matches) {
-      lastH = innerHeight;
+    if (VH() !== lastH && !stackedMQ.matches) {
+      lastH = VH();
       jump = null;
-      scrollTo({ top: scrolly.offsetTop + target * innerHeight, behavior: 'auto' });
+      scrollTo({ top: scrolly.offsetTop + target * VH(), behavior: 'auto' });
     }
     computeCam(); render(cur);
   });
@@ -449,7 +470,7 @@
     if (e.matches) { stackedIdx = Math.round(cur); stackEl(stackedIdx).scrollIntoView({ block: 'start' }); return; }
     requestAnimationFrame(() => {
       computeCam();
-      scrollTo({ top: scrolly.offsetTop + stackedIdx * innerHeight, behavior: 'auto' });
+      scrollTo({ top: scrolly.offsetTop + stackedIdx * VH(), behavior: 'auto' });
       readScroll(); cur = target; render(cur);
     });
   });
@@ -467,7 +488,7 @@
     const dist = Math.abs(i - cur);
     jump = { a: stateAt(cur), b: stateAt(i), fromP: cur, toP: i, t0: performance.now(), dur: reduce ? 0 : Math.min(1000, 520 + 120 * dist) };
     target = i;
-    scrollTo({ top: scrolly.offsetTop + i * innerHeight, behavior: 'auto' });
+    scrollTo({ top: scrolly.offsetTop + i * VH(), behavior: 'auto' });
     if (!raf) raf = requestAnimationFrame(tick);
   }
   addEventListener('keydown', e => {
