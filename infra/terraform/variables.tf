@@ -19,7 +19,6 @@ variable "say_hi_labels" {
   default = {
     "hire-me"             = { color = "bf4520", description = "You have a role in mind" }
     "beer-recommendation" = { color = "e0a526", description = "A terrace Sol y Cerveza is missing" }
-    "bug-in-my-career"    = { color = "4f5d75", description = "Something on the page is wrong" }
     "just-saying-hi"      = { color = "8a94a6", description = "No agenda, just hello" }
   }
 }
