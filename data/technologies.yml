@@ -4,7 +4,7 @@
 - {tech: postgresql, category: warehouse}
 - {tech: mysql, category: warehouse}
 - {tech: mongodb, category: warehouse}
-- {tech: sqlite, category: warehouse}
+- {tech: cortex, category: warehouse}
 - {tech: hive, category: warehouse}
 - {tech: synapse, category: warehouse}
 - {tech: airflow, category: orchestration}
