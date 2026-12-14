@@ -49,11 +49,23 @@
     <article class="card" data-stage="2">
       <p class="eyebrow"><b>02</b> · ingest · <span class="mono">retries=3</span></p>
       <h2>What I <em>load</em> daily</h2>
-      <div class="chips">{% for s in skills if s.is_current %}<span title="{{ s.years_used }} years">{{ s.tech }}</span>{% endfor %}</div>
+      {%- set current = skills | selectattr('is_current') | list %}
+      <dl class="stackgrid">
+        {%- for label, cats in [('data', ['transform', 'warehouse', 'processing']), ('orchestration', ['orchestration']), ('code', ['language']), ('infra', ['infra', 'cloud', 'tooling'])] %}
+        {%- set techs = current | selectattr('category', 'in', cats) | list %}
+        {%- if techs %}
+        <dt>{{ label }}</dt><dd class="chips">{% for s in techs %}<span title="{{ s.years_used }} years">{{ s.tech }}</span>{% endfor %}</dd>
+        {%- endif %}
+        {%- endfor %}
+      </dl>
       <p class="small">Earlier: {% for s in skills if not s.is_current %}{{ s.tech }}{{ ", " if not loop.last }}{% endfor %}.</p>
-      {%- if activity %}
-      <p class="small">The floor of this factory is my GitHub contribution history, one tile per week for the last year, ingested every night.</p>
-      {%- endif %}
+      <h3 class="mini">How this page is built</h3>
+      <ol class="steps">
+        <li><b>extract</b> my CV as YAML, OpenTofu outputs, GitHub calendar → DuckDB</li>
+        <li><b>transform</b> dbt staging and marts, {{ run.tests.total }} tests, {{ run.tests.unit_tests }} unit tests</li>
+        <li><b>orchestrate</b> an Airflow 3 DAG in Docker, nightly on GitHub Actions</li>
+        <li><b>serve</b> Jinja to static HTML on GitHub Pages</li>
+      </ol>
       <p class="aside">Retries: 3. Coffees: also 3.</p>
     </article>
 

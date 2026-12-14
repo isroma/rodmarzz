@@ -231,7 +231,7 @@
         const host = mm.id === 'sources' && label === 'cv.pdf'
           ? (mm.link = add('a', { href: 'cv.pdf', download: 'Ismael_Rodriguez_CV.pdf', class: 'chip-link', tabindex: -1, style: 'pointer-events:none' }, g))
           : g;
-        const c = add('g', { class: 'chip' + (k === 0 ? ' hot' : '') }, host);
+        const c = add('g', { class: 'chip' + (k === 0 && mm.id !== 'ingest' ? ' hot' : '') }, host);
         const w = label.length * 4.9 * FS + 10 * FS;
         add('rect', { x: -w / 2, y: -7 * FS, width: w, height: 14 * FS, rx: 2 }, c);
         add('text', { x: -w / 2 + 5 * FS, y: 3 * FS }, c).textContent = label;
