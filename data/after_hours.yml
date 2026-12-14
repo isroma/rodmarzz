@@ -1,5 +1,4 @@
 # The 5 to 9 half of the Right Now card, in the order shown. Optional `link` opens it (and makes it orange).
-- {item: Side projects built with AI coding agents, plus the skills and hooks that keep them on track, link: null}
-- {item: An agent that playtests Badajoz Surfers on the iOS Simulator and reports back, link: null}
-- {item: Sun or shade on Badajoz terraces, from LiDAR surface models, link: "https://isroma.github.io/sol-y-cerveza/"}
-- {item: Deep-dive notes on what sits under my stack, link: null}
+- {item: Building with AI coding agents and working out where they actually help, link: null}
+- {item: Reading up on how things work one layer below my stack, link: null}
+- {item: Trying new tools on side projects before they reach work, link: null}

@@ -59,13 +59,16 @@
         {%- endfor %}
       </dl>
       <p class="small">Earlier: {% for s in skills if not s.is_current %}{{ s.label }}{{ ", " if not loop.last }}{% endfor %}.</p>
-      <h3 class="mini row">How this page is built <a class="pill" href="docs/">lineage and docs ↗</a></h3>
+      <h3 class="mini">How this page is built</h3>
       <ol class="steps">
         <li><b>extract</b> my CV as YAML, OpenTofu outputs, GitHub calendar → DuckDB</li>
         <li><b>transform</b> dbt staging and marts, {{ run.tests.total }} tests, {{ run.tests.unit_tests }} unit tests</li>
         <li><b>orchestrate</b> an Airflow 3 DAG in Docker, nightly on GitHub Actions</li>
         <li><b>serve</b> Jinja to static HTML on GitHub Pages</li>
       </ol>
+      <div class="links tight">
+        <a class="pill" href="docs/">lineage and docs ↗</a>
+      </div>
     </article>
 
     <article class="card" data-stage="3">

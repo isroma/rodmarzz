@@ -72,6 +72,8 @@
   .projects .go a { margin-left: 6px; }
   .pill:hover, .projects .go a:hover { background: var(--accent-tint); }
 
+  .links.tight { margin-top: 6px; }
+  .stackgrid + p.small { margin-bottom: 4px; }
   .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border: 1px solid var(--rule-solid); border-radius: 6px; text-decoration: none; font: 500 14px var(--sans); background: var(--paper); transition: transform var(--fast) var(--ease), border-color var(--fast); }
   .btn:hover { transform: translateY(-2px); border-color: var(--ink); }
@@ -146,7 +148,7 @@
   .after li { margin: 0 0 6px; padding-left: 16px; position: relative; }
   .after li::before { content: "→"; position: absolute; left: 0; color: var(--soft); font-family: var(--mono); }
   .after a { color: var(--accent); text-decoration: none; } .after a:hover { text-decoration: underline; }
-  .steps { margin: 0 0 10px; padding: 0; list-style: none; counter-reset: s; font-size: 13px; color: var(--muted); }
+  .steps { margin: 0 0 4px; padding: 0; list-style: none; counter-reset: s; font-size: 13px; color: var(--muted); }
   .steps li { margin: 0 0 2px; }
   .steps b { font: 500 12px var(--mono); color: var(--ink); margin-right: 6px; }
   .cv td small { display: block; font: 400 11px/1.4 var(--mono); color: var(--soft); }
@@ -186,3 +188,12 @@
   html:not(.js) #engine, html:not(.js) .words { display: none; }
   html:not(.js) .hero, html:not(.js) .card { position: static; opacity: 1; pointer-events: auto; width: auto; max-width: 720px; max-height: none; margin: 0 auto 24px; }
   html:not(.js) .hero { padding-top: 48px; }
+  /* Too short for the scene (phones in landscape, heavy zoom): the same plain stack as without JS */
+  @media (max-height: 420px) {
+    .scrolly { height: auto; }
+    .stage { position: static; height: auto; overflow: visible; }
+    #engine, .words, .card.egg { display: none; }
+    .hero, .card { position: static !important; opacity: 1 !important; visibility: visible !important; transform: none !important;
+                   pointer-events: auto !important; width: auto !important; max-width: 720px; max-height: none; margin: 0 auto 24px; }
+    .hero { padding-top: 32px; }
+  }
