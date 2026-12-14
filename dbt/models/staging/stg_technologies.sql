@@ -1,4 +1,6 @@
 select
     lower(trim(tech)) as tech,
-    category
+    coalesce(trim(label), lower(trim(tech))) as label,
+    category,
+    featured
 from {{ source('raw', 'technologies') }}

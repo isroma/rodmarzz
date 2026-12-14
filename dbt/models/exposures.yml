@@ -19,6 +19,7 @@ exposures:
       - ref('mart_projects')
       - ref('mart_activity')
       - ref('stg_principles')
+      - ref('stg_after_hours')
       - ref('stg_education')
       - ref('stg_extras')
       - ref('stg_say_hi_labels')

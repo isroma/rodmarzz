@@ -12,6 +12,7 @@ sources:
       - name: role_technologies
       - name: projects
       - name: principles
+      - name: after_hours
       - name: education
       - name: extras
       - name: profile

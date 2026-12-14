@@ -33,8 +33,7 @@
   started_on: 2026-04
   ended_on: null
   location: Vitoria-Gasteiz, Spain
-  team_size_led: 3
+  team_size_led: 5
   summary: >-
-    I lead the team behind PepsiCo's international eCommerce data platform. Five regions,
-    a long list of retailers, and every one of them sends files in a format nobody else has
-    ever used. We make them agree with each other.
+    I lead a squad of engineers in PepsiCo's international eCommerce data team. Lots of
+    retailers, lots of file formats, lots of headaches, one set of numbers at the end.

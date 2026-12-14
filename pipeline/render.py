@@ -23,15 +23,23 @@ def load_tables() -> tuple[Tables, dict[str, Any]]:
     return tables, run
 
 
+def featured_skills(skills: list[dict[str, Any]]) -> list[str]:
+    """Chips that fly out of Ingest: the featured ones by rank, else the five longest-used current ones."""
+    featured = sorted((s for s in skills if s.get("featured")), key=lambda s: s["featured"])
+    picked = featured or [s for s in skills if s["is_current"]][:5]
+    return [s.get("label") or s["tech"] for s in picked]
+
+
 def engine_data(t: Tables, run: dict[str, Any]) -> dict[str, Any]:
     """What engine.js needs: particle chips per machine, the Tests tag, the heatmap floor."""
     tests = run["tests"]
     featured = [n for n in ("no_overlapping_roles", "timeline_has_no_gaps") if n in tests["names"]]
+    profile = (t.get("mart_profile") or [{}])[0]
     return {
         "activity": [w["intensity"] for w in t["mart_activity"]],
         "chips": {
             "sources": ["cv.pdf", *[r["company_id"] for r in t["mart_cv"]], "final_v2(3).xlsx"],
-            "ingest": [s["tech"] for s in t["mart_skills"] if s["is_current"]][:5],
+            "ingest": featured_skills(t["mart_skills"]),
             "staging": ["cast()", "dedup", "trim()", "coalesce()", "qualify"],
             "tests": [
                 f"{tests['passed']}/{tests['total']} ✓",
@@ -41,6 +49,23 @@ def engine_data(t: Tables, run: dict[str, Any]) -> dict[str, Any]:
             ],
             "marts": [p["project_id"] for p in t["mart_projects"]] + ["mart_projects"],
             "serve": ["200 OK", "hire-me", "say hi", "select *", "linkedin"],
+        },
+        # Chips that do something, per machine and label. Only these are orange.
+        "links": {
+            "sources": {"cv.pdf": {"href": "cv.pdf", "download": "Ismael_Rodriguez_CV.pdf"}},
+            "serve": {
+                label: {"href": href}
+                for label, href in (
+                    ("hire-me", profile.get("email_url") and profile["email_url"] + "?subject=Hire%20me"),
+                    ("linkedin", profile.get("linkedin_url")),
+                )
+                if href
+            },
+            "marts": {
+                p["project_id"]: {"href": p.get("homepage_url") or p.get("repo_url")}
+                for p in t["mart_projects"]
+                if p.get("homepage_url") or p.get("repo_url")
+            },
         },
     }
 
@@ -53,6 +78,7 @@ def context(t: Tables, run: dict[str, Any]) -> dict[str, Any]:
         "skills": t["mart_skills"],
         "activity": t["mart_activity"],
         "principles": t["stg_principles"],
+        "after_hours": t["stg_after_hours"],
         "projects": t["mart_projects"],
         "labels": t["stg_say_hi_labels"],
         "run": run,

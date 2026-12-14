@@ -19,6 +19,7 @@ select
     p.github_login,
     p.linkedin_url,
     p.github_url,
+    p.email_url,
     cur.title as current_title,
     cur.company_name as current_company,
     cur.summary as now_summary,

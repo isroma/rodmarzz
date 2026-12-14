@@ -29,6 +29,7 @@ SEEDS = [
     "role_technologies",
     "projects",
     "principles",
+    "after_hours",
     "education",
     "extras",
     "profile",

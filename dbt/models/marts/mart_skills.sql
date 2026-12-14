@@ -3,7 +3,9 @@
 with per_tech as (
     select
         t.tech,
+        t.label,
         t.category,
+        t.featured,
         sum(tl.tenure_months) as months_used,
         min(tl.started_on) as first_used_on,
         bool_or(tl.is_current) as is_current,
@@ -16,7 +18,9 @@ with per_tech as (
 
 select
     tech,
+    label,
     category,
+    featured,
     round(months_used / 12.0, 1) as years_used,
     first_used_on,
     is_current,

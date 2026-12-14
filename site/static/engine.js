@@ -42,11 +42,11 @@
   const Y0 = 22, Y1 = 38, YC = 30, XEND = 650;
   const mouth = (parent, x) => poly(parent, 'mouth', [P(x,Y0,0), P(x,Y1,0), P(x,Y1,15), P(x,Y0,15)]);
 
-  const NAMES = { sources: ['Sources', 'cv · experience'], ingest: ['Ingest', 'stack'], staging: ['Staging', 'right now'], tests: ['Tests', 'how I work'], marts: ['Marts', 'projects shipped'], serve: ['Serve', 'say hi'] };
+  const NAMES = { sources: ['Sources', 'cv · experience'], ingest: ['Ingest', 'stack'], staging: ['Staging', 'right now'], tests: ['Tests', 'click ×2'], marts: ['Marts', 'projects shipped'], serve: ['Serve', 'say hi'] };
   const cards = [...document.querySelectorAll('.card')];
 
   // ---------- Scene: rebuilt when the screen flips between landscape and portrait ----------
-  let M, sceneBB, MAXLIFT, LIFT, tagLayer, pile;
+  let M, sceneBB, MAXLIFT, LIFT, tagLayer;
   function build() {
     PORT = isPortrait();
     ({ PX, PY, ZS } = PROJ[PORT ? 'port' : 'land']);
@@ -161,25 +161,24 @@
     p = part(m, 0);
     box(p, 410, 0, 496, 60, 40); mouth(p, 496);
     cyl(part(m, 90, -30), 434, 18, 13, 40, 52, [26]); cyl(part(m, 140, 30), 470, 44, 13, 40, 38, [19]);
-    const segServe = segment(496, 556, 'clean');
-    occlude(segServe, g => box(g, 556, 8, 620, 52, 12));
+    occlude(segment(496, 556, 'clean'), g => box(g, 556, 8, 620, 52, 12));
 
     m = machine('serve');
-    p = part(m, 0);
-    box(p, 556, 8, 620, 52, 12);
-    // Served rows pile up on the dock, nobody consumes them (see the pile section below).
-    // Rows the pole stands in front of are drawn before it, the rest after it, so the pile can bury the flag.
-    const pileBack = add('g', { 'aria-hidden': 'true' }, p);
+    box(part(m, 0), 556, 8, 620, 52, 12);
     p = part(m, 90);
     box(p, 584, 26, 590, 32, 86, 12);
     const [fx, fy] = P(590, 29, 98);
     add('path', { class: 'face-r flag', 'data-anim': '', d: `M${fx},${fy} L${fx + 36},${fy + 6} L${fx + 36},${fy + 28} L${fx},${fy + 22} Z` }, p);
-    pile = { back: pileBack, front: add('g', { 'aria-hidden': 'true' }, part(m, 0)), seg: segServe, boxes: [], layers: [] };
 
     // Rest-state geometry
     const union = (a, b) => { const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y); return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y }; };
     M.forEach(mm => {
       mm.groups = [mm.g, ...(mm.extra || [])];
+      // A machine drawn in several groups (the Tests gate's back pillar) highlights as one
+      mm.groups.forEach(g => {
+        g.addEventListener('pointerenter', () => mm.groups.forEach(x => x.classList.add('hover')));
+        g.addEventListener('pointerleave', () => mm.groups.forEach(x => x.classList.remove('hover')));
+      });
       mm.bb = mm.groups.map(g => g.getBBox()).reduce(union);
       mm.maxLift = Math.max(...mm.parts.map(q => q.lift));
     });
@@ -216,6 +215,7 @@
       t.addEventListener('click', go);
       t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
       mm.groups.forEach(g => g.addEventListener('click', go));
+      if (mm.id === 'tests') [t, ...mm.groups].forEach(el => el.addEventListener('dblclick', crackEgg));
       mm.tag = t;
       mm.tagBox = [x, x + w];
       placed.push({ x, y, w, h });
@@ -233,7 +233,12 @@
       const away = PORT ? -mm.side : mm.cardSide === 'r' ? -1 : 1;
       mm.particles = [];
       DATA.chips[mm.id].forEach((label, k, all) => {
-        const c = add('g', { class: 'chip' + (k === 0 ? ' hot' : '') }, g);
+        // Chips with a link are real links while their machine is open
+        const ln = (DATA.links[mm.id] || {})[label];
+        const host = ln ? add('a', { ...ln, class: 'chip-link', tabindex: -1, style: 'pointer-events:none' }, g) : g;
+        if (ln) (mm.links = mm.links || []).push(host);
+        // Orange only when the chip does something
+        const c = add('g', { class: 'chip' + (host !== g ? ' hot' : '') }, host);
         const w = label.length * 4.9 * FS + 10 * FS;
         add('rect', { x: -w / 2, y: -7 * FS, width: w, height: 14 * FS, rx: 2 }, c);
         add('text', { x: -w / 2 + 5 * FS, y: 3 * FS }, c).textContent = label;
@@ -262,124 +267,6 @@
     });
 
     cards.forEach((c, i) => { c.classList.remove('l', 'r'); c.classList.add(M[i].cardSide); });
-  }
-
-  // ---------- The pile: every row that reaches Serve stays on the dock, until the stack hits the top of the screen ----------
-  // The dock takes 6 x 4 rows per layer. Rows land when a packet goes in (read off the last segment's animation clock),
-  // in batches sized so the stack reaches the top of the window CRASH_S seconds in (?crash=20 to try it), slowly at first.
-  // Meanwhile the whole factory speeds up, up to 3x: a producer with no consumer.
-  const CRASH_S = +new URLSearchParams(location.search).get('crash') || 180, COLS = 6, ROWS = 4, CELL = 10.5, BH = 7, BZ = 12, POLE = { x0: 584, x1: 590, y0: 26, y1: 32, top: 98 };
-  const cells = [];
-  for (let i = 0; i < COLS; i++) for (let j = 0; j < ROWS; j++) cells.push({ x0: 557 + i * CELL, y0: 9 + j * CELL, i, j });
-  cells.sort((a, b) => a.i + a.j - b.i - b.j || a.i - b.i); // back to front, so later rows are drawn over earlier ones
-  const oom = document.getElementById('oom');
-  let landing = []; // rows added this tick, revealed together once their start state is applied
-  let pileK = null, crashed = false, attempt = 1, runS = 0, lastNow = null, rate = 1;
-  const pileClock = () => {
-    const a = pile.seg.g.querySelector('.packet')?.getAnimations()[0];
-    return a && a.currentTime != null ? Math.floor(a.currentTime / 1000 / pile.seg.period) : null;
-  };
-  const inPole = c => c.x0 < POLE.x1 && c.x0 + 10 > POLE.x0 && c.y0 < POLE.y1 && c.y0 + 10 > POLE.y0;
-  const behindPole = c => c.x0 + 10 <= POLE.x0 || c.y0 + 10 <= POLE.y0;
-  // Free slots of the current layer: the pole's own cells stay empty until the stack is above it
-  const slots = z => cells.filter(c => z >= POLE.top || !inPole(c));
-  // A single row drops onto the pile; rows in a batch just fade in where they belong (dozens mid-drop look like ghost layers)
-  function addRow(drop) {
-    let layer = pile.layers[pile.layers.length - 1];
-    if (!layer || layer.rows.length === layer.slots.length) {
-      layer = { z: BZ + pile.layers.length * BH, rows: [] };
-      layer.slots = slots(layer.z);
-      pile.layers.push(layer);
-      mergeOld();
-    }
-    const c = layer.slots[layer.rows.length];
-    const g = layer.z < POLE.top && behindPole(c) ? pile.back : pile.front;
-    const b = add('g', { class: 'packet pile-row' }, g);
-    box(b, c.x0, c.y0, c.x0 + 10, c.y0 + 10, BH, layer.z);
-    if (drop) b.style.transform = 'translateY(-10px)';
-    b.style.opacity = '0';
-    layer.rows.push(b); pile.boxes.push(b); landing.push(b);
-  }
-  // Older full layers become one slab with seams drawn on it, so the page doesn't carry thousands of boxes and the
-  // tower looks the same all the way up. A full layer encloses the pole, so the slab may be drawn over it.
-  // Only its two front faces: the top is always under newer layers, and drawing it would cover the newer rows
-  // behind the pole, which sit in the group drawn before the slab.
-  function mergeOld() {
-    const L = pile.layers, old = L[L.length - 3];
-    if (!old || old.slab) return;
-    const x0 = 557, y0 = 9, x1 = 557 + (COLS - 1) * CELL + 10, y1 = 9 + (ROWS - 1) * CELL + 10, z0 = old.z, z1 = z0 + BH;
-    const g = add('g', { class: 'packet pile-row pile-slab' });
-    poly(g, 'face-l', [P(x0,y1,z0), P(x1,y1,z0), P(x1,y1,z1), P(x0,y1,z1)]);
-    poly(g, 'face-r', [P(x1,y0,z0), P(x1,y1,z0), P(x1,y1,z1), P(x1,y0,z1)]);
-    const seams = [];
-    for (let i = 1; i < COLS; i++) { const x = x0 + i * CELL - .25; seams.push('M' + pts([P(x, y1, z0), P(x, y1, z1)])); }
-    for (let j = 1; j < ROWS; j++) { const y = y0 + j * CELL - .25; seams.push('M' + pts([P(x1, y, z0), P(x1, y, z1)])); }
-    add('path', { class: 'seam', d: seams.join(' ') }, g);
-    pile.front.insertBefore(g, old.rows.find(r => r.parentNode === pile.front) || null);
-    old.rows.forEach(r => r.remove());
-    pile.boxes = pile.boxes.filter(r => !old.rows.includes(r));
-    old.rows = [g]; old.slab = true; pile.boxes.unshift(g);
-  }
-  const served = () => pile.layers.reduce((t, l) => t + (l.slab ? l.slots.length : l.rows.length), 0);
-  // Screen y of the top of the pile: its back corner is the highest point on screen in both projections
-  function topPx() {
-    const L = pile.layers, z = BZ + (L.length ? (L.length - 1) * BH + (L[L.length - 1].rows.length ? BH : 0) : 0);
-    const [x, y] = P(557, 9, z), m = svg.getScreenCTM();
-    return m.b * x + m.d * y + m.f;
-  }
-  // The tower stays up and shakes, the screen jolts, and the headline turns into the error
-  function crash() {
-    crashed = true;
-    document.documentElement.classList.add('halted');
-    [pile.front, pile.back].forEach(g => g.classList.add('shaking'));
-    svg.classList.remove('jolt'); void svg.getBoundingClientRect(); svg.classList.add('jolt');
-    const failed = attempt >= 3;
-    oom.querySelector('[data-attempt]').textContent = failed ? 'clear and rerun ↻' : `retry (${attempt} of 3) ↻`;
-    oom.querySelector('[data-final]').hidden = !failed;
-    oom.hidden = false;
-    setTimeout(() => oom.querySelector('button').focus({ preventScroll: true }), 900);
-  }
-  function setRate(r) {
-    rate = r;
-    document.getAnimations().forEach(a => { if (a instanceof CSSAnimation) a.playbackRate = r; });
-  }
-  function restart() {
-    oom.hidden = true;
-    svg.classList.remove('jolt');
-    [pile.front, pile.back].forEach(g => { g.classList.remove('shaking'); g.textContent = ''; });
-    pile.boxes = []; pile.layers = [];
-    pileK = null; crashed = false; runS = 0; setRate(1);
-    attempt = attempt >= 3 ? 1 : attempt + 1;
-    document.documentElement.classList.remove('halted');
-  }
-  oom.querySelector('button').addEventListener('click', restart);
-  function pileTick(now) {
-    const dt = lastNow == null ? 0 : Math.min(.25, (now - lastNow) / 1000);
-    lastNow = now;
-    if (!crashed && !reduce && !document.hidden) {
-      runS += dt;
-      const f = Math.min(1, runS / CRASH_S);
-      if (Math.abs(1 + 2 * f * f - rate) > .03) setRate(1 + 2 * f * f);
-      const k = pileClock();
-      if (k != null) {
-        if (pileK == null) pileK = k;
-        if (pileK < k) {
-          pileK = k;
-          // How many layers fit between the pile and the top of the window, at the current camera
-          const layerPx = BH * ZS * svg.getScreenCTM().d, haveL = pile.layers.length;
-          const wantL = (haveL + Math.max(0, topPx()) / layerPx) * f * f;
-          const want = Math.ceil(wantL * COLS * ROWS);
-          let added = 0;
-          const drop = want - served() <= 1;
-          do { addRow(drop); added++; } while (served() < want && added < 60);
-          void pile.front.getBoundingClientRect(); // apply the start state, so the drop and fade transitions run
-          landing.forEach(b => { b.style.transform = ''; b.style.opacity = ''; });
-          landing = [];
-          if (topPx() <= 0) crash();
-        }
-      }
-    }
-    requestAnimationFrame(pileTick);
   }
 
   const WORDS = ['pipeline', 'extract', 'ingest', 'stage', 'test', 'ship', 'serve'];
@@ -454,14 +341,21 @@
       mm.tag.setAttribute('opacity', (1 - .88 * Math.max(0, eMax - e)).toFixed(3));
       const on = e > .5;
       mm.groups.forEach(g => g.classList.toggle('is-active', on)); mm.tag.classList.toggle('is-active', on);
+      (mm.links || []).forEach(a => { a.style.pointerEvents = on && !reduce ? 'auto' : 'none'; });
       if (!reduce) {
         mm.pg.setAttribute('opacity', ee.toFixed(3));
         mm.particles.forEach(q => q.el.setAttribute('transform', `translate(${(q.ox + q.dx * ee).toFixed(2)},${(q.oy + q.dy * ee - d * 30).toFixed(2)}) rotate(${(q.rot * ee).toFixed(1)}) scale(${(.4 + .6 * ee).toFixed(3)})`));
       }
       const c = cards[i];
-      c.style.opacity = e;
-      c.style.pointerEvents = on ? 'auto' : 'none';
-      c.style.visibility = e > .01 ? 'visible' : 'hidden';
+      // The Tests card is an easter egg: hidden until the gate is double-clicked, closed again once you leave
+      let ce = e;
+      if (c.classList.contains('egg')) {
+        if (e < .01 && c.classList.contains('cracked')) { c.classList.remove('cracked'); c.querySelectorAll('.ln').forEach(l => l.classList.remove('on')); }
+        if (!c.classList.contains('cracked')) ce = 0;
+      }
+      c.style.opacity = ce;
+      c.style.pointerEvents = on && ce ? 'auto' : 'none';
+      c.style.visibility = ce > .01 ? 'visible' : 'hidden';
       c.style.transform = `translateY(${(-d * (PORT ? 40 : 90)).toFixed(1)}px)`;
     });
     wordEls.forEach((w, k) => {
@@ -497,10 +391,44 @@
     if (jump && Math.abs(target - jump.toP) > .01) jump = null; // the user scrolled mid-jump: hand back to scrolling
     if (!raf) raf = requestAnimationFrame(tick);
   }, { passive: true });
+  // Very short windows (heavy zoom, landscape phones) get the stacked layout from CSS. Keep the reader's place
+  // when switching: the active machine's card in the stack, and the stack's card back as a machine.
+  const stackedMQ = matchMedia('(max-height: 340px)');
+  const stackEl = i => { const c = cards.slice(Math.max(0, i - 1)).find(x => !x.classList.contains('egg')); return i && c ? c : document.getElementById('hero'); };
+  // Stages are one window-height each, so a resize (or zoom) must re-scroll to stay on the same machine
+  let lastH = innerHeight;
   addEventListener('resize', () => {
-    if (isPortrait() !== PORT) { build(); pileK = null; }
+    if (isPortrait() !== PORT) build();
+    if (innerHeight !== lastH && !stackedMQ.matches) {
+      lastH = innerHeight;
+      jump = null;
+      scrollTo({ top: scrolly.offsetTop + target * innerHeight, behavior: 'auto' });
+    }
     computeCam(); render(cur);
   });
+  let stackedIdx = 0;
+  addEventListener('scroll', () => {
+    if (!stackedMQ.matches) return;
+    const k = cards.findIndex(c => c.offsetHeight && c.getBoundingClientRect().bottom > 40);
+    stackedIdx = k < 0 ? 0 : k + 1;
+  }, { passive: true });
+  stackedMQ.addEventListener('change', e => {
+    if (e.matches) { stackedIdx = Math.round(cur); stackEl(stackedIdx).scrollIntoView({ block: 'start' }); return; }
+    requestAnimationFrame(() => {
+      computeCam();
+      scrollTo({ top: scrolly.offsetTop + stackedIdx * innerHeight, behavior: 'auto' });
+      readScroll(); cur = target; render(cur);
+    });
+  });
+  function crackEgg() {
+    const egg = document.querySelector('.card.egg');
+    if (!egg || egg.classList.contains('cracked')) return;
+    // dbt prints one line at a time, so does this
+    egg.querySelectorAll('.term .ln').forEach((l, k) => setTimeout(() => egg.classList.contains('cracked') && l.classList.add('on'), reduce ? 0 : k * 240));
+    egg.classList.add('cracked');
+    goTo(M.findIndex(mm => mm.id === 'tests') + 1);
+    render(cur);
+  }
   function goTo(i) {
     if (Math.abs(i - cur) < .01) return;
     const dist = Math.abs(i - cur);
@@ -516,7 +444,6 @@
   });
 
   build(); computeCam(); readScroll(); cur = target; render(cur);
-  requestAnimationFrame(pileTick);
   document.fonts.ready.then(() => { computeCam(); render(cur); }); // headline height changes once the fonts load
   document.addEventListener('visibilitychange', () => document.documentElement.classList.toggle('paused', document.hidden));
 })();
