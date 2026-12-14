@@ -42,7 +42,7 @@
   const Y0 = 22, Y1 = 38, YC = 30, XEND = 650;
   const mouth = (parent, x) => poly(parent, 'mouth', [P(x,Y0,0), P(x,Y1,0), P(x,Y1,15), P(x,Y0,15)]);
 
-  const NAMES = { sources: ['Sources', 'cv · experience'], ingest: ['Ingest', 'stack'], staging: ['Staging', 'right now'], tests: ['Tests', 'click twice'], marts: ['Marts', 'projects shipped'], serve: ['Serve', 'say hi'] };
+  const NAMES = { sources: ['Sources', 'cv · experience'], ingest: ['Ingest', 'stack'], staging: ['Staging', 'right now'], tests: ['Tests', 'click ×2'], marts: ['Marts', 'projects shipped'], serve: ['Serve', 'say hi'] };
   const cards = [...document.querySelectorAll('.card')];
 
   // ---------- Scene: rebuilt when the screen flips between landscape and portrait ----------
