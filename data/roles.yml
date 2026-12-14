@@ -35,6 +35,6 @@
   location: Vitoria-Gasteiz, Spain
   team_size_led: 5
   summary: >-
-    I lead the team behind PepsiCo's international eCommerce data platform. Five regions,
-    a long list of retailers, and every one of them sends files in a format nobody else has
-    ever used. We make them agree with each other.
+    I lead a team of five data engineers on PepsiCo's international eCommerce data platform:
+    five regions, a long list of retailers, each sending files in a format nobody else uses.
+    We make them agree. This year: Europe onto a new Snowflake region, ~180 pipelines onto Airflow 3.

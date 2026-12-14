@@ -33,6 +33,13 @@ models:
     columns:
       - name: tech
         data_tests: [unique, not_null]
+      - name: featured
+        description: Rank of the chips that fly out of Ingest. Nulls are not featured.
+        data_tests:
+          - unique
+          - accepted_values:
+              arguments: {values: [1, 2, 3, 4, 5]}
+              config: {quote: false}
       - name: category
         data_tests:
           - accepted_values:
@@ -76,6 +83,12 @@ models:
   - name: stg_principles
     columns:
       - name: test_name
+        data_tests: [unique, not_null]
+
+  - name: stg_after_hours
+    description: The 5 to 9 half of the Right Now card.
+    columns:
+      - name: item
         data_tests: [unique, not_null]
 
   - name: stg_github_repos

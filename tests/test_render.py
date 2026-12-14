@@ -22,6 +22,15 @@ def test_engine_data_is_built_from_the_marts() -> None:
     assert "sol_y_cerveza" in data["chips"]["marts"]
 
 
+def test_ingest_chips_are_the_featured_skills_in_rank_order() -> None:
+    skills = [
+        {"tech": "git", "label": "Git", "is_current": True, "featured": None},
+        {"tech": "sql", "label": "SQL", "is_current": True, "featured": 2},
+        {"tech": "dbt", "label": "dbt", "is_current": True, "featured": 1},
+    ]
+    assert render.featured_skills(skills) == ["dbt", "SQL"]
+
+
 def test_only_projects_with_a_url_get_a_chip_link() -> None:
     t = tables()
     t["mart_projects"] = [

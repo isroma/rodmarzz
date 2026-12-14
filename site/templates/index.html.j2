@@ -54,41 +54,58 @@
         {%- for label, cats in [('data', ['transform', 'warehouse', 'processing']), ('orchestration', ['orchestration']), ('code', ['language']), ('infra', ['infra', 'cloud', 'tooling'])] %}
         {%- set techs = current | selectattr('category', 'in', cats) | list %}
         {%- if techs %}
-        <dt>{{ label }}</dt><dd class="chips">{% for s in techs %}<span title="{{ s.years_used }} years">{{ s.tech }}</span>{% endfor %}</dd>
+        <dt>{{ label }}</dt><dd class="chips">{% for s in techs %}<span title="{{ s.years_used }} years">{{ s.label }}</span>{% endfor %}</dd>
         {%- endif %}
         {%- endfor %}
       </dl>
-      <p class="small">Earlier: {% for s in skills if not s.is_current %}{{ s.tech }}{{ ", " if not loop.last }}{% endfor %}.</p>
-      <h3 class="mini">How this page is built</h3>
+      <p class="small">Earlier: {% for s in skills if not s.is_current %}{{ s.label }}{{ ", " if not loop.last }}{% endfor %}.</p>
+      <h3 class="mini row">How this page is built <a class="pill" href="docs/">lineage and docs ↗</a></h3>
       <ol class="steps">
         <li><b>extract</b> my CV as YAML, OpenTofu outputs, GitHub calendar → DuckDB</li>
         <li><b>transform</b> dbt staging and marts, {{ run.tests.total }} tests, {{ run.tests.unit_tests }} unit tests</li>
         <li><b>orchestrate</b> an Airflow 3 DAG in Docker, nightly on GitHub Actions</li>
         <li><b>serve</b> Jinja to static HTML on GitHub Pages</li>
       </ol>
-      <p class="aside">Retries: 3. Coffees: also 3.</p>
     </article>
 
     <article class="card" data-stage="3">
       <p class="eyebrow"><b>03</b> · staging · <span class="mono">stg_me.sql</span></p>
       <h2>Right <em>now</em></h2>
+      <h3 class="mini">9 to 5 · PepsiCo</h3>
       <p>{{ profile.now_summary }}</p>
-      <div class="chips"><span>CA</span><span>EU</span><span>IN</span><span>LATAM</span><span>APAC</span></div>
-    </article>
-
-    <article class="card" data-stage="4">
-      <p class="eyebrow"><b>04</b> · tests · <span class="mono">dbt test --select me</span></p>
-      <h2>How I <em>work</em></h2>
-      <ul class="tests">
-        {%- for p in principles %}
-        <li><span>✓ PASS</span><div>{{ p.test_name }} <i>{{ p.description }}</i></div></li>
+      <h3 class="mini">5 to 9 · side quests</h3>
+      <ul class="after">
+        {%- for a in after_hours %}
+        <li>{% if a.link %}<a href="{{ a.link }}">{{ a.item }} ↗</a>{% else %}{{ a.item }}{% endif %}</li>
         {%- endfor %}
       </ul>
-      <p class="small mono">This page's own build ran {{ run.tests.total }} dbt tests: {{ run.tests.passed }} passed{% if run.tests.warned %}, {{ run.tests.warned }} warned{% endif %}, plus {{ run.tests.unit_tests }} unit tests on the mart logic. <a href="docs/">Lineage and docs ↗</a></p>
+    </article>
+
+    {#- Tests has no card of its own: double-click the gate and it runs dbt test on me -#}
+    {%- set jokes = [
+      ('WARN', 'not_null_inbox', 'got 214 unread'),
+      ('PASS', 'freshness_of_jokes', 'warn_after: 2 years, barely'),
+      ('PASS', 'unique_badajoz_accent', 'no duplicates found'),
+    ] %}
+    {%- set n = principles | length + jokes | length %}
+    <article class="card egg" data-stage="4" aria-hidden="true">
+      <p class="eyebrow"><b>??</b> · tests · <span class="mono">you found the gate</span></p>
+      <pre class="term">
+<span class="ln">$ dbt test --select ismael</span>
+<span class="ln dim">Running with dbt=1.11 · target=prod · threads=1 (coffee-bound)</span>
+{%- for p in principles %}
+<span class="ln"><b class="ok">PASS</b> {{ loop.index }} of {{ n }} {{ p.test_name }} <i>{{ p.description }}</i></span>
+{%- endfor %}
+{%- for status, name, note in jokes %}
+<span class="ln"><b class="{{ 'warn' if status == 'WARN' else 'ok' }}">{{ status }}</b> {{ principles | length + loop.index }} of {{ n }} {{ name }} <i>{{ note }}</i></span>
+{%- endfor %}
+<span class="ln">Done. PASS={{ n - 1 }} WARN=1 ERROR=0. Safe to deploy to production.</span>
+<span class="ln dim">For real: this page's build ran {{ run.tests.total }} dbt tests, {{ run.tests.passed }} passed.</span>
+</pre>
     </article>
 
     <article class="card" data-stage="5">
-      <p class="eyebrow"><b>05</b> · marts · <span class="mono">mart_projects</span></p>
+      <p class="eyebrow"><b>04</b> · marts · <span class="mono">mart_projects</span></p>
       <h2>Projects <em>shipped</em></h2>
       <ul class="projects">
         {%- for p in projects %}
@@ -97,18 +114,18 @@
             {%- if p.homepage_url %}<a href="{{ p.homepage_url }}">open ↗</a>{% endif %}
             {%- if p.repo_url %}<a href="{{ p.repo_url }}">repo ↗</a>{% else %}<span class="kind">{{ p.status }}</span>{% endif %}</span>
           <p>{{ p.summary }}</p>
-          <span class="stack">{{ p.stack | join(' · ') }}</span></li>
+          <span class="stack">{{ p.stack_labels | join(' · ') }}</span></li>
         {%- endfor %}
       </ul>
     </article>
 
     <article class="card" data-stage="6">
-      <p class="eyebrow"><b>06</b> · serve · <span class="mono">exposure: say_hi</span></p>
+      <p class="eyebrow"><b>05</b> · serve · <span class="mono">exposure: say_hi</span></p>
       <h2><span class="mono" style="font-size:.5em">select * from ismael</span><br>where <em>interested</em> = true</h2>
       <p>Data platforms, dbt, Airflow, side projects, or pipelines that don't page anyone at 3am. Happy to chat.</p>
       <div class="links">
-        <a class="btn" href="{{ profile.linkedin_url }}">LinkedIn ↗</a>
-        <a class="btn" href="{{ profile.github_url }}">GitHub ↗</a>
+        <a class="pill" href="{{ profile.linkedin_url }}">linkedin ↗</a>
+        <a class="pill" href="{{ profile.github_url }}">github ↗</a>
       </div>
       <p class="small labels-intro">Or open an issue. The labels are provisioned by OpenTofu:</p>
       <div class="labels">

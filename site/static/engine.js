@@ -42,7 +42,7 @@
   const Y0 = 22, Y1 = 38, YC = 30, XEND = 650;
   const mouth = (parent, x) => poly(parent, 'mouth', [P(x,Y0,0), P(x,Y1,0), P(x,Y1,15), P(x,Y0,15)]);
 
-  const NAMES = { sources: ['Sources', 'cv · experience'], ingest: ['Ingest', 'stack'], staging: ['Staging', 'right now'], tests: ['Tests', 'how I work'], marts: ['Marts', 'projects shipped'], serve: ['Serve', 'say hi'] };
+  const NAMES = { sources: ['Sources', 'cv · experience'], ingest: ['Ingest', 'stack'], staging: ['Staging', 'right now'], tests: ['Tests', 'click twice'], marts: ['Marts', 'projects shipped'], serve: ['Serve', 'say hi'] };
   const cards = [...document.querySelectorAll('.card')];
 
   // ---------- Scene: rebuilt when the screen flips between landscape and portrait ----------
@@ -174,6 +174,11 @@
     const union = (a, b) => { const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y); return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y }; };
     M.forEach(mm => {
       mm.groups = [mm.g, ...(mm.extra || [])];
+      // A machine drawn in several groups (the Tests gate's back pillar) highlights as one
+      mm.groups.forEach(g => {
+        g.addEventListener('pointerenter', () => mm.groups.forEach(x => x.classList.add('hover')));
+        g.addEventListener('pointerleave', () => mm.groups.forEach(x => x.classList.remove('hover')));
+      });
       mm.bb = mm.groups.map(g => g.getBBox()).reduce(union);
       mm.maxLift = Math.max(...mm.parts.map(q => q.lift));
     });
@@ -210,6 +215,7 @@
       t.addEventListener('click', go);
       t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
       mm.groups.forEach(g => g.addEventListener('click', go));
+      if (mm.id === 'tests') [t, ...mm.groups].forEach(el => el.addEventListener('dblclick', crackEgg));
       mm.tag = t;
       mm.tagBox = [x, x + w];
       placed.push({ x, y, w, h });
@@ -341,9 +347,15 @@
         mm.particles.forEach(q => q.el.setAttribute('transform', `translate(${(q.ox + q.dx * ee).toFixed(2)},${(q.oy + q.dy * ee - d * 30).toFixed(2)}) rotate(${(q.rot * ee).toFixed(1)}) scale(${(.4 + .6 * ee).toFixed(3)})`));
       }
       const c = cards[i];
-      c.style.opacity = e;
-      c.style.pointerEvents = on ? 'auto' : 'none';
-      c.style.visibility = e > .01 ? 'visible' : 'hidden';
+      // The Tests card is an easter egg: hidden until the gate is double-clicked, closed again once you leave
+      let ce = e;
+      if (c.classList.contains('egg')) {
+        if (e < .01 && c.classList.contains('cracked')) { c.classList.remove('cracked'); c.querySelectorAll('.ln').forEach(l => l.classList.remove('on')); }
+        if (!c.classList.contains('cracked')) ce = 0;
+      }
+      c.style.opacity = ce;
+      c.style.pointerEvents = on && ce ? 'auto' : 'none';
+      c.style.visibility = ce > .01 ? 'visible' : 'hidden';
       c.style.transform = `translateY(${(-d * (PORT ? 40 : 90)).toFixed(1)}px)`;
     });
     wordEls.forEach((w, k) => {
@@ -383,6 +395,15 @@
     if (isPortrait() !== PORT) build();
     computeCam(); render(cur);
   });
+  function crackEgg() {
+    const egg = document.querySelector('.card.egg');
+    if (!egg || egg.classList.contains('cracked')) return;
+    // dbt prints one line at a time, so does this
+    egg.querySelectorAll('.term .ln').forEach((l, k) => setTimeout(() => egg.classList.contains('cracked') && l.classList.add('on'), reduce ? 0 : k * 240));
+    egg.classList.add('cracked');
+    goTo(M.findIndex(mm => mm.id === 'tests') + 1);
+    render(cur);
+  }
   function goTo(i) {
     if (Math.abs(i - cur) < .01) return;
     const dist = Math.abs(i - cur);

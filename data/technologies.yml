@@ -1,31 +1,32 @@
 # category is one of: warehouse, orchestration, transform, infra, language, cloud, processing, tooling
-- {tech: snowflake, category: warehouse}
-- {tech: duckdb, category: warehouse}
-- {tech: postgresql, category: warehouse}
-- {tech: mysql, category: warehouse}
-- {tech: mongodb, category: warehouse}
-- {tech: cortex, category: warehouse}
-- {tech: hive, category: warehouse}
-- {tech: synapse, category: warehouse}
-- {tech: airflow, category: orchestration}
-- {tech: adf, category: orchestration}
-- {tech: logic apps, category: orchestration}
-- {tech: dbt, category: transform}
-- {tech: spark, category: processing}
-- {tech: databricks, category: processing}
-- {tech: hadoop, category: processing}
-- {tech: terraform, category: infra}
-- {tech: opentofu, category: infra}
-- {tech: docker, category: infra}
-- {tech: kubernetes, category: infra}
-- {tech: github actions, category: infra}
-- {tech: jenkins, category: infra}
-- {tech: python, category: language}
-- {tech: sql, category: language}
-- {tech: typescript, category: language}
-- {tech: azure, category: cloud}
-- {tech: aws, category: cloud}
-- {tech: cloudflare, category: cloud}
-- {tech: git, category: tooling}
-- {tech: sonarqube, category: tooling}
-- {tech: unity, category: tooling}
+# label is how the page writes it. featured (1-5) picks the chips that fly out of Ingest, in that order.
+- {tech: snowflake, label: Snowflake, category: warehouse, featured: 2}
+- {tech: cortex, label: Cortex, category: warehouse}
+- {tech: duckdb, label: DuckDB, category: warehouse}
+- {tech: postgresql, label: PostgreSQL, category: warehouse}
+- {tech: mysql, label: MySQL, category: warehouse}
+- {tech: mongodb, label: MongoDB, category: warehouse}
+- {tech: hive, label: Hive, category: warehouse}
+- {tech: synapse, label: Synapse, category: warehouse}
+- {tech: airflow, label: Airflow, category: orchestration, featured: 3}
+- {tech: adf, label: ADF, category: orchestration}
+- {tech: logic apps, label: Logic Apps, category: cloud}
+- {tech: dbt, label: dbt, category: transform, featured: 1}
+- {tech: spark, label: Spark, category: processing}
+- {tech: databricks, label: Databricks, category: processing}
+- {tech: hadoop, label: Hadoop, category: processing}
+- {tech: terraform, label: Terraform, category: infra}
+- {tech: opentofu, label: OpenTofu, category: infra}
+- {tech: docker, label: Docker, category: infra}
+- {tech: kubernetes, label: Kubernetes, category: infra}
+- {tech: github actions, label: GitHub Actions, category: infra}
+- {tech: jenkins, label: Jenkins, category: infra}
+- {tech: python, label: Python, category: language, featured: 4}
+- {tech: sql, label: SQL, category: language, featured: 5}
+- {tech: typescript, label: TypeScript, category: language}
+- {tech: azure, label: Azure, category: cloud}
+- {tech: aws, label: AWS, category: cloud}
+- {tech: cloudflare, label: Cloudflare, category: cloud}
+- {tech: git, label: Git, category: tooling}
+- {tech: sonarqube, label: SonarQube, category: tooling}
+- {tech: unity, label: Unity, category: tooling}

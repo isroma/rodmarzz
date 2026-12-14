@@ -23,6 +23,13 @@ def load_tables() -> tuple[Tables, dict[str, Any]]:
     return tables, run
 
 
+def featured_skills(skills: list[dict[str, Any]]) -> list[str]:
+    """Chips that fly out of Ingest: the featured ones by rank, else the five longest-used current ones."""
+    featured = sorted((s for s in skills if s.get("featured")), key=lambda s: s["featured"])
+    picked = featured or [s for s in skills if s["is_current"]][:5]
+    return [s.get("label") or s["tech"] for s in picked]
+
+
 def engine_data(t: Tables, run: dict[str, Any]) -> dict[str, Any]:
     """What engine.js needs: particle chips per machine, the Tests tag, the heatmap floor."""
     tests = run["tests"]
@@ -31,7 +38,7 @@ def engine_data(t: Tables, run: dict[str, Any]) -> dict[str, Any]:
         "activity": [w["intensity"] for w in t["mart_activity"]],
         "chips": {
             "sources": ["cv.pdf", *[r["company_id"] for r in t["mart_cv"]], "final_v2(3).xlsx"],
-            "ingest": [s["tech"] for s in t["mart_skills"] if s["is_current"]][:5],
+            "ingest": featured_skills(t["mart_skills"]),
             "staging": ["cast()", "dedup", "trim()", "coalesce()", "qualify"],
             "tests": [
                 f"{tests['passed']}/{tests['total']} ✓",
@@ -62,6 +69,7 @@ def context(t: Tables, run: dict[str, Any]) -> dict[str, Any]:
         "skills": t["mart_skills"],
         "activity": t["mart_activity"],
         "principles": t["stg_principles"],
+        "after_hours": t["stg_after_hours"],
         "projects": t["mart_projects"],
         "labels": t["stg_say_hi_labels"],
         "run": run,

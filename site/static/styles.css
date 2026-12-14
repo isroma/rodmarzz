@@ -88,7 +88,7 @@
   .machine path { stroke: var(--edge); stroke-width: 1; stroke-linejoin: round; transition: fill var(--step) var(--ease), stroke var(--step) var(--ease); }
   .machine.is-active .face-top { fill: var(--acc-top); } .machine.is-active .face-l { fill: var(--acc-l); } .machine.is-active .face-r { fill: var(--acc-r); }
   .machine.is-active path { stroke: var(--accent); }
-  .machine:hover:not(.is-active) path { stroke: var(--accent); }
+  .machine:hover:not(.is-active) path, .machine.hover:not(.is-active) path { stroke: var(--accent); }
   .plate-top { fill: var(--plate); } .plate-side { fill: var(--plate-side); }
   .belt { fill: var(--belt); } .belt-line { stroke: var(--rule-solid); stroke-dasharray: 6 5; stroke-width: 1; fill: none; }
   .machine .mouth { fill: var(--mouth); opacity: .85; stroke: none; }
@@ -135,13 +135,19 @@
 
   /* ---------- Rendered-from-data bits ---------- */
   .card p.small { font-size: 13px; color: var(--soft); }
-  .stackgrid { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; align-items: center; margin: 4px 0 10px; }
+  .stackgrid { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; align-items: center; margin: 4px 0 8px; }
   .stackgrid dt { font: 500 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--soft); }
   .stackgrid dd { margin: 0; }
   .stackgrid .chips { margin: 0; }
-  .card h3.mini { font: 500 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--soft); margin: 14px 0 6px; }
+  .card h3.mini { font: 500 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--soft); margin: 10px 0 4px; }
+  .card h3.mini.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card h3.mini.row .pill { letter-spacing: 0; text-transform: none; }
+  .after { margin: 0 0 6px; padding: 0; list-style: none; font-size: 14px; color: var(--muted); }
+  .after li { margin: 0 0 6px; padding-left: 16px; position: relative; }
+  .after li::before { content: "→"; position: absolute; left: 0; color: var(--soft); font-family: var(--mono); }
+  .after a { color: var(--accent); text-decoration: none; } .after a:hover { text-decoration: underline; }
   .steps { margin: 0 0 10px; padding: 0; list-style: none; counter-reset: s; font-size: 13px; color: var(--muted); }
-  .steps li { margin: 0 0 4px; }
+  .steps li { margin: 0 0 2px; }
   .steps b { font: 500 12px var(--mono); color: var(--ink); margin-right: 6px; }
   .cv td small { display: block; font: 400 11px/1.4 var(--mono); color: var(--soft); }
   .projects .kind.live { color: var(--accent); }
@@ -154,6 +160,12 @@
   .labels a { display: inline-flex; align-items: center; gap: 6px; font: 500 12px var(--mono); padding: 5px 10px; border: 1px solid var(--rule-solid); border-radius: 999px; text-decoration: none; background: var(--paper); transition: border-color var(--fast); }
   .labels a:hover { border-color: var(--accent); }
   .labels i { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 1px var(--rule-solid); }
+  .term { font: 12px/1.7 var(--mono); color: var(--muted); margin: 6px 0 0; white-space: normal; }
+  .term .ln { display: block; }
+  .term .dim { color: var(--soft); }
+  .term b { font-weight: 500; } .term .ok { color: var(--ink); } .term .warn { color: var(--accent); }
+  .term i { font-style: normal; color: var(--soft); }
+  .egg .term .ln { visibility: hidden; } .egg .term .ln.on { visibility: visible; }
   .stamp { font-size: 11px; color: var(--soft); margin-top: 8px; }
   .stamp a { color: var(--soft); }
   .heat { stroke: none; }
