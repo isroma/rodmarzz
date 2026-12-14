@@ -227,10 +227,10 @@
       const away = PORT ? -mm.side : mm.cardSide === 'r' ? -1 : 1;
       mm.particles = [];
       DATA.chips[mm.id].forEach((label, k, all) => {
-        // The cv.pdf chip is a real download while Sources is open
-        const host = mm.id === 'sources' && label === 'cv.pdf'
-          ? (mm.link = add('a', { href: 'cv.pdf', download: 'Ismael_Rodriguez_CV.pdf', class: 'chip-link', tabindex: -1, style: 'pointer-events:none' }, g))
-          : g;
+        // Chips with a link are real links while their machine is open
+        const ln = (DATA.links[mm.id] || {})[label];
+        const host = ln ? add('a', { ...ln, class: 'chip-link', tabindex: -1, style: 'pointer-events:none' }, g) : g;
+        if (ln) (mm.links = mm.links || []).push(host);
         // Orange only when the chip does something
         const c = add('g', { class: 'chip' + (host !== g ? ' hot' : '') }, host);
         const w = label.length * 4.9 * FS + 10 * FS;
@@ -335,7 +335,7 @@
       mm.tag.setAttribute('opacity', (1 - .88 * Math.max(0, eMax - e)).toFixed(3));
       const on = e > .5;
       mm.groups.forEach(g => g.classList.toggle('is-active', on)); mm.tag.classList.toggle('is-active', on);
-      if (mm.link) mm.link.style.pointerEvents = on && !reduce ? 'auto' : 'none';
+      (mm.links || []).forEach(a => { a.style.pointerEvents = on && !reduce ? 'auto' : 'none'; });
       if (!reduce) {
         mm.pg.setAttribute('opacity', ee.toFixed(3));
         mm.particles.forEach(q => q.el.setAttribute('transform', `translate(${(q.ox + q.dx * ee).toFixed(2)},${(q.oy + q.dy * ee - d * 30).toFixed(2)}) rotate(${(q.rot * ee).toFixed(1)}) scale(${(.4 + .6 * ee).toFixed(3)})`));

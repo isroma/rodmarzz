@@ -42,6 +42,15 @@ def engine_data(t: Tables, run: dict[str, Any]) -> dict[str, Any]:
             "marts": [p["project_id"] for p in t["mart_projects"]] + ["mart_projects"],
             "serve": ["200 OK", "hire-me", "say hi", "select *", "linkedin"],
         },
+        # Chips that do something, per machine and label. Only these are orange.
+        "links": {
+            "sources": {"cv.pdf": {"href": "cv.pdf", "download": "Ismael_Rodriguez_CV.pdf"}},
+            "marts": {
+                p["project_id"]: {"href": p.get("homepage_url") or p.get("repo_url")}
+                for p in t["mart_projects"]
+                if p.get("homepage_url") or p.get("repo_url")
+            },
+        },
     }
 
 
