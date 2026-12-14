@@ -49,13 +49,9 @@
     }
   },
   "say_hi_labels": {
-    "beer-recommendation": {
-      "color": "e0a526",
-      "description": "A terrace Sol y Cerveza is missing"
-    },
-    "bug-in-my-career": {
-      "color": "4f5d75",
-      "description": "Something on the page is wrong"
+    "coffee-recommendation": {
+      "color": "8b5a2b",
+      "description": "A coffee place I should try"
     },
     "hire-me": {
       "color": "bf4520",
