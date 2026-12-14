@@ -233,7 +233,11 @@
       const away = PORT ? -mm.side : mm.cardSide === 'r' ? -1 : 1;
       mm.particles = [];
       DATA.chips[mm.id].forEach((label, k, all) => {
-        const c = add('g', { class: 'chip' + (k === 0 ? ' hot' : '') }, g);
+        // The cv.pdf chip is a real download while Sources is open
+        const host = mm.id === 'sources' && label === 'cv.pdf'
+          ? (mm.link = add('a', { href: 'cv.pdf', download: 'Ismael_Rodriguez_CV.pdf', class: 'chip-link', tabindex: -1, style: 'pointer-events:none' }, g))
+          : g;
+        const c = add('g', { class: 'chip' + (k === 0 ? ' hot' : '') }, host);
         const w = label.length * 4.9 * FS + 10 * FS;
         add('rect', { x: -w / 2, y: -7 * FS, width: w, height: 14 * FS, rx: 2 }, c);
         add('text', { x: -w / 2 + 5 * FS, y: 3 * FS }, c).textContent = label;
@@ -454,6 +458,7 @@
       mm.tag.setAttribute('opacity', (1 - .88 * Math.max(0, eMax - e)).toFixed(3));
       const on = e > .5;
       mm.groups.forEach(g => g.classList.toggle('is-active', on)); mm.tag.classList.toggle('is-active', on);
+      if (mm.link) mm.link.style.pointerEvents = on && !reduce ? 'auto' : 'none';
       if (!reduce) {
         mm.pg.setAttribute('opacity', ee.toFixed(3));
         mm.particles.forEach(q => q.el.setAttribute('transform', `translate(${(q.ox + q.dx * ee).toFixed(2)},${(q.oy + q.dy * ee - d * 30).toFixed(2)}) rotate(${(q.rot * ee).toFixed(1)}) scale(${(.4 + .6 * ee).toFixed(3)})`));

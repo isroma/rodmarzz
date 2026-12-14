@@ -34,13 +34,17 @@
   .eyebrow b { color: var(--accent); font-weight: 500; }
   .hero h1 { font: 400 clamp(28px, min(3.8vw, 7vh), 64px)/1 var(--serif); margin: 0 auto 16px; max-width: 18ch; letter-spacing: -.015em; }
   em { font-style: italic; color: var(--accent); }
-  .hero .eyebrow { max-width: none; white-space: nowrap; }
-  @media (max-width: 620px) { .hero .eyebrow { white-space: normal; font-size: 10px; letter-spacing: .1em; } }
-  .hero p { margin: 0 auto; max-width: 50ch; color: var(--muted); font-size: clamp(15px, 1.2vw, 18px); }
+  .hero .eyebrow { max-width: none; white-space: nowrap; margin-bottom: 13px; }
+  @media (max-width: 620px) { .hero .eyebrow { white-space: normal; font-size: 10px; letter-spacing: .1em; } .hero p br { display: none; } }
+  .hero p { margin: 0 auto; max-width: 72ch; color: var(--muted); font-size: clamp(15px, 1.2vw, 18px); }
 
   /* Cards open in the upper half, on the side away from the active machine */
   .card { position: absolute; top: 4vh; width: min(max(40vw, 470px), 600px); max-height: 52vh; overflow: auto; padding: 24px 28px; border-radius: 12px;
           background: color-mix(in srgb, var(--paper) 82%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+          /* Feathered edges, so the card melts into the scene instead of ending in a hard line */
+          --feather: 16px;
+          -webkit-mask: linear-gradient(to right, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent), linear-gradient(to bottom, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent);
+          -webkit-mask-composite: source-in; mask-composite: intersect;
           opacity: 0; pointer-events: none; will-change: transform, opacity; scrollbar-width: thin; }
   .card.r { right: 4vw; } .card.l { left: 4vw; }
   .card h2 { font: 400 clamp(26px, min(3.2vw, 6.4vh), 54px)/1 var(--serif); margin: 0 0 14px; letter-spacing: -.01em; }
@@ -106,6 +110,7 @@
   .chip rect { fill: var(--paper); stroke: var(--rule-solid); vector-effect: non-scaling-stroke; }
   .chip text { font: 500 8px var(--mono); fill: var(--ink); }
   .chip.hot rect { stroke: var(--accent); } .chip.hot text { fill: var(--accent); }
+  .chip-link { cursor: pointer; } .chip-link:hover rect { fill: var(--accent-tint); }
 
   @keyframes ride { 0% { transform: translate(var(--x0), var(--y0)); opacity: 0; } 8% { opacity: 1; } 100% { transform: translate(var(--x1), var(--y1)); opacity: 1; } }
   @keyframes spin { to { transform: rotate(360deg); } }
