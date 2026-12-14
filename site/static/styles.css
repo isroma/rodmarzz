@@ -189,7 +189,7 @@
   html:not(.js) .hero, html:not(.js) .card { position: static; opacity: 1; pointer-events: auto; width: auto; max-width: 720px; max-height: none; margin: 0 auto 24px; }
   html:not(.js) .hero { padding-top: 48px; }
   /* Too short for the scene (phones in landscape, heavy zoom): the same plain stack as without JS */
-  @media (max-height: 420px) {
+  @media (max-height: 340px) {
     .scrolly { height: auto; }
     .stage { position: static; height: auto; overflow: visible; }
     #engine, .words, .card.egg { display: none; }

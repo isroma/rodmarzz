@@ -391,9 +391,34 @@
     if (jump && Math.abs(target - jump.toP) > .01) jump = null; // the user scrolled mid-jump: hand back to scrolling
     if (!raf) raf = requestAnimationFrame(tick);
   }, { passive: true });
+  // Very short windows (heavy zoom, landscape phones) get the stacked layout from CSS. Keep the reader's place
+  // when switching: the active machine's card in the stack, and the stack's card back as a machine.
+  const stackedMQ = matchMedia('(max-height: 340px)');
+  const stackEl = i => { const c = cards.slice(Math.max(0, i - 1)).find(x => !x.classList.contains('egg')); return i && c ? c : document.getElementById('hero'); };
+  // Stages are one window-height each, so a resize (or zoom) must re-scroll to stay on the same machine
+  let lastH = innerHeight;
   addEventListener('resize', () => {
     if (isPortrait() !== PORT) build();
+    if (innerHeight !== lastH && !stackedMQ.matches) {
+      lastH = innerHeight;
+      jump = null;
+      scrollTo({ top: scrolly.offsetTop + target * innerHeight, behavior: 'auto' });
+    }
     computeCam(); render(cur);
+  });
+  let stackedIdx = 0;
+  addEventListener('scroll', () => {
+    if (!stackedMQ.matches) return;
+    const k = cards.findIndex(c => c.offsetHeight && c.getBoundingClientRect().bottom > 40);
+    stackedIdx = k < 0 ? 0 : k + 1;
+  }, { passive: true });
+  stackedMQ.addEventListener('change', e => {
+    if (e.matches) { stackedIdx = Math.round(cur); stackEl(stackedIdx).scrollIntoView({ block: 'start' }); return; }
+    requestAnimationFrame(() => {
+      computeCam();
+      scrollTo({ top: scrolly.offsetTop + stackedIdx * innerHeight, behavior: 'auto' });
+      readScroll(); cur = target; render(cur);
+    });
   });
   function crackEgg() {
     const egg = document.querySelector('.card.egg');
