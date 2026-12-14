@@ -22,6 +22,13 @@ def test_engine_data_is_built_from_the_marts() -> None:
     assert "sol_y_cerveza" in data["chips"]["marts"]
 
 
+def test_serve_chips_link_to_email_and_linkedin() -> None:
+    t = tables()
+    t["mart_profile"] = [{"email_url": "mailto:me@x.io", "linkedin_url": "https://linkedin.com/in/me"}]
+    links = render.engine_data(t, {"tests": {"passed": 1, "total": 1, "names": []}})["links"]["serve"]
+    assert links == {"hire-me": {"href": "mailto:me@x.io?subject=Hire%20me"}, "linkedin": {"href": "https://linkedin.com/in/me"}}
+
+
 def test_ingest_chips_are_the_featured_skills_in_rank_order() -> None:
     skills = [
         {"tech": "git", "label": "Git", "is_current": True, "featured": None},

@@ -3,4 +3,4 @@ telefonica_intern: [python, spark, hadoop, hive, airflow, postgresql, mongodb, a
 bluetab_de: [python, spark, mysql, sonarqube, jenkins, git]
 matica_de: [python, spark, sql, azure, databricks, adf, synapse]
 pepsico_de: [dbt, snowflake, airflow, sql, python, spark, terraform, docker, kubernetes, git, azure, databricks, adf, synapse, aws]
-pepsico_sde: [dbt, snowflake, cortex, airflow, sql, python, terraform, docker, kubernetes, git, azure, logic apps]
+pepsico_sde: [dbt, snowflake, cortex, airflow, sql, python, terraform, docker, kubernetes, git, azure]

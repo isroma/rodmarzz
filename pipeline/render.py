@@ -34,6 +34,7 @@ def engine_data(t: Tables, run: dict[str, Any]) -> dict[str, Any]:
     """What engine.js needs: particle chips per machine, the Tests tag, the heatmap floor."""
     tests = run["tests"]
     featured = [n for n in ("no_overlapping_roles", "timeline_has_no_gaps") if n in tests["names"]]
+    profile = (t.get("mart_profile") or [{}])[0]
     return {
         "activity": [w["intensity"] for w in t["mart_activity"]],
         "chips": {
@@ -52,6 +53,14 @@ def engine_data(t: Tables, run: dict[str, Any]) -> dict[str, Any]:
         # Chips that do something, per machine and label. Only these are orange.
         "links": {
             "sources": {"cv.pdf": {"href": "cv.pdf", "download": "Ismael_Rodriguez_CV.pdf"}},
+            "serve": {
+                label: {"href": href}
+                for label, href in (
+                    ("hire-me", profile.get("email_url") and profile["email_url"] + "?subject=Hire%20me"),
+                    ("linkedin", profile.get("linkedin_url")),
+                )
+                if href
+            },
             "marts": {
                 p["project_id"]: {"href": p.get("homepage_url") or p.get("repo_url")}
                 for p in t["mart_projects"]

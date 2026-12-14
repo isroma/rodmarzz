@@ -10,7 +10,6 @@
 - {tech: synapse, label: Synapse, category: warehouse}
 - {tech: airflow, label: Airflow, category: orchestration, featured: 3}
 - {tech: adf, label: ADF, category: orchestration}
-- {tech: logic apps, label: Logic Apps, category: cloud}
 - {tech: dbt, label: dbt, category: transform, featured: 1}
 - {tech: spark, label: Spark, category: processing}
 - {tech: databricks, label: Databricks, category: processing}
