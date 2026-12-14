@@ -92,6 +92,10 @@
     ] %}
     {%- set n = principles | length + jokes | length %}
     <article class="card egg" data-stage="4" aria-hidden="true">
+      <div class="egg-hint">
+        <p class="eyebrow"><b>??</b> · tests</p>
+        <p>All green, nothing to see here. Unless you tap the gate twice.</p>
+      </div>
       <p class="eyebrow"><b>??</b> · tests · <span class="mono">you found the gate</span></p>
       <pre class="term">
 <span class="ln">$ dbt test --select ismael</span>

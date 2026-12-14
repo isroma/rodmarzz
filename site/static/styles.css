@@ -182,6 +182,7 @@
   .term .dim { color: var(--soft); }
   .term b { font-weight: 500; } .term .ok { color: var(--ink); } .term .warn { color: var(--accent); }
   .term i { font-style: normal; color: var(--soft); }
+  .egg:not(.cracked) > :not(.egg-hint), .egg.cracked .egg-hint { display: none; }
   .egg .term .ln { visibility: hidden; } .egg .term .ln.on { visibility: visible; }
   .card .stamp { max-width: none; font-size: 11px; color: var(--soft); margin-top: 8px; }
   .stamp a { color: var(--soft); }
@@ -192,7 +193,6 @@
 
   /* Portrait engine: drawn at a smaller scale, so the SVG text is bigger in scene units (FS in engine.js) */
   #engine.portrait .tag .t-name { font-size: 18px; } #engine.portrait .tag .t-sub { font-size: 13.5px; }
-  #engine.portrait .chip text { font-size: 12px; }
 
   /* Short screens: drop the jokes before the data */
   @media (max-height: 700px) { .card .aside { display: none; } .card { padding: 18px 22px; } }
