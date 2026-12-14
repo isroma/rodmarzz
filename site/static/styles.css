@@ -170,7 +170,7 @@
   .term b { font-weight: 500; } .term .ok { color: var(--ink); } .term .warn { color: var(--accent); }
   .term i { font-style: normal; color: var(--soft); }
   .egg .term .ln { visibility: hidden; } .egg .term .ln.on { visibility: visible; }
-  .card .stamp { font-size: 11px; color: var(--soft); margin-top: 8px; }
+  .card .stamp { max-width: none; font-size: 11px; color: var(--soft); margin-top: 8px; }
   .stamp a { color: var(--soft); }
   .heat { stroke: none; }
   .heat.h0 { fill: var(--plate-side); opacity: .6; }
