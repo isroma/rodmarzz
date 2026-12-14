@@ -80,7 +80,7 @@
     const defs = add('defs', {});
     const scene = add('g', {});
 
-    // Plate and conveyor. Portrait: a plinth under each machine, belt pieces between them, no floor
+    // Plate and conveyor. Portrait: machines float in a column, with no plate, belt, packets or floor
     const [px0, py0, px1, py1, TH] = [-30, -14, XEND, 78, 7];
     const plate = (x0, y0, x1, y1) => {
       poly(scene, 'plate-side', [P(x0,y1,0), P(x1,y1,0), P(x1,y1,-TH), P(x0,y1,-TH)]);
@@ -91,10 +91,7 @@
       poly(scene, 'belt', [P(xa,Y0,0), P(xb,Y0,0), P(xb,Y1,0), P(xa,Y1,0)]);
       add('path', { class: 'belt-line', d: 'M' + pts([P(xa,YC,0), P(xb,YC,0)]) }, scene);
     };
-    if (PORT) {
-      SL.forEach(s => plate(s.a - 10, -10, s.b + 10, 70));
-      SL.slice(1).forEach((s, k) => belt(SL[k].b, s.a));
-    } else {
+    if (!PORT) {
       plate(px0, py0, px1, py1);
       // Factory floor: one tile per week of GitHub contributions, along the front edge of the plate,
       // in front of every machine's footprint (the staging cylinder reaches y = 66) so nothing stands on it
@@ -112,7 +109,7 @@
 
     const SPEED = 36, GAP = 30;
     function segment(xa, xb, kind) {
-      const g = add('g', { 'aria-hidden': 'true' }, scene);
+      const g = add('g', { 'aria-hidden': 'true', ...(PORT ? { display: 'none' } : {}) }, scene);
       const len = xb - xa, dur = len / SPEED, n = Math.max(2, Math.round(len / GAP));
       const [ax, ay] = P(xa + 7, YC, 0), [bx, by] = P(xb + 8, YC, 0);
       for (let i = 0; i < n; i++) {
@@ -266,7 +263,8 @@
       // Chips drift away from the card (landscape) or away from the tag (portrait)
       const away = PORT ? -mm.side : mm.cardSide === 'r' ? -1 : 1;
       mm.particles = [];
-      DATA.chips[mm.id].forEach((label, k, all) => {
+      // Portrait: a trimmed burst, only the first three chips and a few packets
+      DATA.chips[mm.id].slice(0, PORT ? 3 : undefined).forEach((label, k, all) => {
         // Chips with a link are real links while their machine is open
         const ln = (DATA.links[mm.id] || {})[label];
         const host = ln ? add('a', { ...ln, class: 'chip-link', tabindex: -1, style: 'pointer-events:none' }, g) : g;
@@ -291,11 +289,12 @@
           mm.particles.push({ el: c, ox, oy, dx, dy: (Math.sin(ang) * 60 * r - 30) * spread, rot: (rnd() - .5) * 20 });
         }
       });
-      for (let k = 0; k < 8; k++) {
+      for (let k = 0; k < (PORT ? 3 : 8); k++) {
         const c = add('g', { class: 'packet' }, g);
         box(c, -4, -4, 4, 4, 7, 0);
         const ang = rnd() * Math.PI * 2;
-        mm.particles.push({ el: c, ox, oy: oy + 30, dx: Math.cos(ang) * (40 + rnd() * 80), dy: Math.sin(ang) * (30 + rnd() * 50) - 40, rot: (rnd() - .5) * 180 });
+        const ps = PORT ? .4 : 1;
+        mm.particles.push({ el: c, ox, oy: oy + 30, dx: Math.cos(ang) * (40 + rnd() * 80) * ps, dy: (Math.sin(ang) * (30 + rnd() * 50) - 40) * ps, rot: (rnd() - .5) * 180 });
       }
       mm.pg = g;
     });
