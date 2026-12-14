@@ -6,13 +6,35 @@
   const svg = document.getElementById('engine');
   const isPortrait = () => innerWidth < innerHeight;
 
-  // Oblique projections. Landscape: model x runs almost horizontally, y recedes down-left, z is up.
-  // Portrait: the same model with x pointing straight down the screen, so the pipeline is a vertical column.
-  // Both keep the top, +x and +y faces towards the viewer, so the drawing code is shared.
-  // Portrait also squashes heights (ZS) so tall machines don't cover the next one down the belt.
-  const PROJ = { land: { PX: [1, .16], PY: [-.62, .38], ZS: 1 }, port: { PX: [0, .82], PY: [-.78, .3], ZS: .6 } };
-  let PORT, PX, PY, ZS, T0, FRONT;
-  const P = (x, y, z) => [x * PX[0] + y * PY[0], x * PX[1] + y * PY[1] - z * ZS];
+  // Oblique projection: model x runs almost horizontally, y recedes down-left, z is up.
+  // Portrait keeps the same projection per machine but stacks the machines down the screen: each machine
+  // is drawn around its own centre at its own height, and the gaps between them are interpolated.
+  const PX = [1, .16], PY = [-.62, .38], ZS = 1;
+  let PORT, T0, FRONT, SL = null;
+  const L = (x, y, z) => [x * PX[0] + y * PY[0], x * PX[1] + y * PY[1] - z * ZS];
+  const slotP = (s, x, y, z) => { const [u, v] = L(x - s.c, y - 30, z); return [u, v + s.off]; };
+  const P = (x, y, z) => {
+    if (!SL) return L(x, y, z);
+    for (let k = 0; k < SL.length; k++) {
+      const s = SL[k];
+      if (x > s.b && k < SL.length - 1) continue;
+      if (x >= s.a || k === 0) return slotP(s, x, y, z);
+      const r = SL[k - 1], t = (x - r.b) / (s.a - r.b), p = slotP(r, r.b, y, z), q = slotP(s, s.a, y, z);
+      return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+    }
+  };
+  // Portrait slots: model x range of each machine and its rest height (for spacing)
+  const SLOTS = [[0, 44, 36], [104, 180, 60], [240, 312, 85], [354, 368, 74], [410, 496, 92], [556, 620, 100]];
+  function slots() {
+    let off = 0;
+    return SLOTS.map(([a, b, z], k) => {
+      const c = (a + b) / 2, top = -.16 * (b - a) / 2 - .38 * 40 - z, bottom = .16 * (b - a) / 2 + .38 * 40 + 7;
+      if (k) off -= top;
+      const s = { a, b, c, off };
+      off += bottom + 8;
+      return s;
+    });
+  }
   const pts = a => a.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' L');
   const add = (tag, attrs, parent = svg) => {
     const e = document.createElementNS(NS, tag);
@@ -49,7 +71,7 @@
   let M, sceneBB, MAXLIFT, LIFT, tagLayer;
   function build() {
     PORT = isPortrait();
-    ({ PX, PY, ZS } = PROJ[PORT ? 'port' : 'land']);
+    SL = PORT ? slots() : null;
     T0 = Math.atan2(PY[0], PX[0]);
     FRONT = (() => { const t = T0 + Math.PI / 2; return (Math.cos(t) * PX[1] + Math.sin(t) * PY[1]) > 0 ? T0 : T0 + Math.PI; })();
     LIFT = PORT ? .35 : 1; // exploded parts rise less in portrait, where "up" is the previous machine
@@ -58,24 +80,35 @@
     const defs = add('defs', {});
     const scene = add('g', {});
 
-    // Plate and conveyor
+    // Plate and conveyor. Portrait: a plinth under each machine, belt pieces between them, no floor
     const [px0, py0, px1, py1, TH] = [-30, -14, XEND, 78, 7];
-    poly(scene, 'plate-side', [P(px0,py1,0), P(px1,py1,0), P(px1,py1,-TH), P(px0,py1,-TH)]);
-    poly(scene, 'plate-side', [P(px1,py0,0), P(px1,py1,0), P(px1,py1,-TH), P(px1,py0,-TH)], { style: 'filter:brightness(.92)' });
-    poly(scene, 'plate-top', [P(px0,py0,0), P(px1,py0,0), P(px1,py1,0), P(px0,py1,0)]);
-    // Factory floor: one tile per week of GitHub contributions, along the front edge of the plate,
-    // in front of every machine's footprint (the staging cylinder reaches y = 66) so nothing stands on it
-    const weeks = DATA.activity, HY0 = 68, HY1 = 76;
-    if (weeks.length) {
-      const floor = add('g', { 'aria-hidden': 'true' }, scene);
-      const step = (px1 - px0 - 20) / weeks.length;
-      weeks.forEach((h, k) => {
-        const x = px0 + 10 + k * step;
-        poly(floor, 'heat h' + h, [P(x, HY0, 0), P(x + step - 2, HY0, 0), P(x + step - 2, HY1, 0), P(x, HY1, 0)]);
-      });
+    const plate = (x0, y0, x1, y1) => {
+      poly(scene, 'plate-side', [P(x0,y1,0), P(x1,y1,0), P(x1,y1,-TH), P(x0,y1,-TH)]);
+      poly(scene, 'plate-side', [P(x1,y0,0), P(x1,y1,0), P(x1,y1,-TH), P(x1,y0,-TH)], { style: 'filter:brightness(.92)' });
+      poly(scene, 'plate-top', [P(x0,y0,0), P(x1,y0,0), P(x1,y1,0), P(x0,y1,0)]);
+    };
+    const belt = (xa, xb) => {
+      poly(scene, 'belt', [P(xa,Y0,0), P(xb,Y0,0), P(xb,Y1,0), P(xa,Y1,0)]);
+      add('path', { class: 'belt-line', d: 'M' + pts([P(xa,YC,0), P(xb,YC,0)]) }, scene);
+    };
+    if (PORT) {
+      SL.forEach(s => plate(s.a - 10, -10, s.b + 10, 70));
+      SL.slice(1).forEach((s, k) => belt(SL[k].b, s.a));
+    } else {
+      plate(px0, py0, px1, py1);
+      // Factory floor: one tile per week of GitHub contributions, along the front edge of the plate,
+      // in front of every machine's footprint (the staging cylinder reaches y = 66) so nothing stands on it
+      const weeks = DATA.activity, HY0 = 68, HY1 = 76;
+      if (weeks.length) {
+        const floor = add('g', { 'aria-hidden': 'true' }, scene);
+        const step = (px1 - px0 - 20) / weeks.length;
+        weeks.forEach((h, k) => {
+          const x = px0 + 10 + k * step;
+          poly(floor, 'heat h' + h, [P(x, HY0, 0), P(x + step - 2, HY0, 0), P(x + step - 2, HY1, 0), P(x, HY1, 0)]);
+        });
+      }
+      belt(44, 556);
     }
-    poly(scene, 'belt', [P(44,Y0,0), P(556,Y0,0), P(556,Y1,0), P(44,Y1,0)]);
-    add('path', { class: 'belt-line', d: 'M' + pts([P(44,YC,0), P(556,YC,0)]) }, scene);
 
     const SPEED = 36, GAP = 30;
     function segment(xa, xb, kind) {
@@ -211,7 +244,8 @@
       add('rect', { x, y, width: w, height: h, rx: 2 }, t);
       add('text', { class: 't-name', x: x + 10 * FS, y: y + 14 * FS }, t).textContent = name;
       add('text', { class: 't-sub', x: x + 10 * FS, y: y + 25 * FS }, t).textContent = sub;
-      const go = () => goTo(i + 1);
+      // A second tap on the open Tests gate cracks the egg too (touch screens have no reliable dblclick)
+      const go = () => mm.id === 'tests' && Math.abs(cur - i - 1) < .05 ? crackEgg() : goTo(i + 1);
       t.addEventListener('click', go);
       t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
       mm.groups.forEach(g => g.addEventListener('click', go));
@@ -239,20 +273,20 @@
         if (ln) (mm.links = mm.links || []).push(host);
         // Orange only when the chip does something
         const c = add('g', { class: 'chip' + (host !== g ? ' hot' : '') }, host);
-        const w = label.length * 4.9 * FS + 10 * FS;
-        add('rect', { x: -w / 2, y: -7 * FS, width: w, height: 14 * FS, rx: 2 }, c);
-        add('text', { x: -w / 2 + 5 * FS, y: 3 * FS }, c).textContent = label;
+        const w = label.length * 4.9 + 10; // same size in portrait: chips are seen at the column's scale
+        add('rect', { x: -w / 2, y: -7, width: w, height: 14, rx: 2 }, c);
+        add('text', { x: -w / 2 + 5, y: 3 }, c).textContent = label;
         // The first (highlighted) chip flies away, the rest fan out behind it
-        // (portrait: only the quarter on the side away from the tag)
         const f = k / (all.length - 1), r = k % 2 ? 1 : 1.4;
-        const ang = PORT ? -Math.PI * (away > 0 ? .05 + .4 * f : .95 - .4 * f) : -Math.PI * (away > 0 ? .1 + .8 * f : .9 - .8 * f);
-        const spread = PORT ? .8 : 1;
+        const ang = -Math.PI * (away > 0 ? .1 + .8 * f : .9 - .8 * f);
+        const spread = PORT ? .5 : 1; // portrait: smaller bursts
         // Keep chips inside the scene horizontally so the end machines don't throw them off screen
         const dx = Math.max(sceneBB.x + w / 2 - ox, Math.min(sceneBB.x + sceneBB.width - w / 2 - ox, (Math.cos(ang) * 95 * r + away * 40) * spread));
         if (PORT) {
-          // Portrait: the chips stack into a column of rows beside the machine, on the side away from the tag
-          const colX = away > 0 ? mm.bb.x + mm.bb.width + 16 + w / 2 : mm.bb.x - 16 - w / 2;
-          mm.particles.push({ el: c, ox, oy, dx: colX - ox, dy: mm.bb.y - oy + 4 + k * 24, rot: (rnd() - .5) * 6 });
+          // Portrait: a small staggered burst over the machine itself, inside the column
+          const half = sceneBB.width / 2 - w / 2, mx = sceneBB.x + sceneBB.width / 2 - ox;
+          const px = mx + Math.max(-half, Math.min(half, (k % 2 ? 1 : -1) * (14 + rnd() * 18)));
+          mm.particles.push({ el: c, ox, oy, dx: px, dy: 24 + k * 20, rot: (rnd() - .5) * 10 });
         } else {
           mm.particles.push({ el: c, ox, oy, dx, dy: (Math.sin(ang) * 60 * r - 30) * spread, rot: (rnd() - .5) * 20 });
         }
@@ -342,8 +376,7 @@
       mm.groups.forEach(g => g.classList.toggle('is-active', on)); mm.tag.classList.toggle('is-active', on);
       (mm.links || []).forEach(a => { a.style.pointerEvents = on && !reduce && !PORT ? 'auto' : 'none'; });
       if (!reduce) {
-        // No room for flying chips beside the portrait column (the card has the same links as pills)
-        mm.pg.setAttribute('opacity', PORT ? 0 : ee.toFixed(3));
+        mm.pg.setAttribute('opacity', ee.toFixed(3));
         mm.particles.forEach(q => q.el.setAttribute('transform', `translate(${(q.ox + q.dx * ee).toFixed(2)},${(q.oy + q.dy * ee - d * 30).toFixed(2)}) rotate(${(q.rot * ee).toFixed(1)}) scale(${(.4 + .6 * ee).toFixed(3)})`));
       }
       const c = cards[i];
@@ -351,7 +384,8 @@
       let ce = e;
       if (c.classList.contains('egg')) {
         if (e < .01 && c.classList.contains('cracked')) { c.classList.remove('cracked'); c.querySelectorAll('.ln').forEach(l => l.classList.remove('on')); }
-        if (!c.classList.contains('cracked')) ce = 0;
+        // Portrait has no tags once scrolled, so the uncracked card shows a hint instead of nothing
+        if (!c.classList.contains('cracked') && !PORT) ce = 0;
       }
       c.style.opacity = ce;
       c.style.pointerEvents = on && ce ? 'auto' : 'none';
